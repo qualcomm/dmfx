@@ -1,0 +1,22 @@
+#---TextMapBinaryConsumers.test--- ELD map binary consumer coverage ---#
+#BEGIN_COMMENT
+# Verifies an ELD text map converted with --text-map is consumable by:
+# - dmfx-query
+# - DMFXPy Python API
+# - dmfx.py Python CLI wrapper
+#END_COMMENT
+#START_TEST
+RUN: printf '# Linker from Test Version 1.0\n# Linker based on LLVM version: 1.0\nLOAD libsample.a(member.o)\nEntry point: function_one\n\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.text.map
+RUN: %text2binarymap --text-map %t.text.map > %t.tool.out 2> %t.tool.err
+RUN: test -f %t.text.map.bin
+RUN: %dmfx_query --map-file %t.text.map.bin --summary-only > %t.query.out
+RUN: %python %testutils/check_contains.py %t.query.out "output_section_count        : 2"
+RUN: %python %testutils/check_contains.py %t.query.out "resolved_symbol_count       : 2"
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfxpy_binary_consumers.py %t.text.map.bin --vendor "Test" --output-sections 2 --resolved-symbols 2 > %t.pyapi.out
+RUN: %python %testutils/check_contains.py %t.pyapi.out "vendor=Test"
+RUN: %python %testutils/check_contains.py %t.pyapi.out "output_sections=2"
+RUN: %python %testutils/check_contains.py %t.pyapi.out "resolved_symbols=2"
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py --map-file %t.text.map.bin --summary-only > %t.pycli.out
+RUN: %python %testutils/check_contains.py %t.pycli.out "OutputSection count: 2"
+RUN: %python %testutils/check_contains.py %t.pycli.out "Symbol count: 2"
+#END_TEST

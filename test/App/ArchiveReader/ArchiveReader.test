@@ -1,0 +1,10 @@
+#---ArchiveReader.test------------- LLVM archive reader smoke -----------#
+#BEGIN_COMMENT
+# Verifies LLVMArchiveReader parses archive members/sections/symbols from a
+# deterministic fixture archive generated in test utilities.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_archive_reader_fixture.py %t.libsample.a
+RUN: %objroot/test/archive-reader-test %t.libsample.a > %t.out
+RUN: %python %testutils/check_contains.py %t.out "Archive reader test passed"
+#END_TEST

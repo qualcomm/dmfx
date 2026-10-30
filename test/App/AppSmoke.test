@@ -1,0 +1,10 @@
+#---AppSmoke.test------------------ Executable --------------------#
+#BEGIN_COMMENT
+# Verifies the DMFX app binary is built and runs its command-line help.
+#END_COMMENT
+#START_TEST
+RUN: test -x %dmfx
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --help > %t.help
+RUN: %python %testutils/check_contains.py %t.help "--map-file <path>"
+#END_TEST
+

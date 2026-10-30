@@ -1,0 +1,17 @@
+#---InputSectionSymbolsArchive.test-- Input Section Click to Symbols ----#
+#BEGIN_COMMENT
+# Verifies archive Input Sections rows show origin object/archive mappings and
+# clicking a row opens Symbols filtered to that input section with title context.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_archive_reader_fixture.py %t.libsample.a
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/input-section-symbols-probe --archive %t.libsample.a > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Selected input section: [[ISECTION:[^[:space:]].*]]
+CHECK: Origin mapping: object=[[OBJECT:[^,]+]],archive=[[ARCHIVE:[^[:space:]]+]]
+CHECK: Symbols title: {{.*Input Section: .*}}
+CHECK: Filtered symbol count: {{[1-9][0-9]*}}
+CHECK: SYM: {{[^|]+}}|{{[0-9]+}}|0x{{[0-9a-f]+}}|[[ISECTION]]|[[OBJECT]]|[[ARCHIVE]]
+CHECK: Input section symbols probe passed
+#END_TEST

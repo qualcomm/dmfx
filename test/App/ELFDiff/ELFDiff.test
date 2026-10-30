@@ -1,0 +1,4 @@
+RUN: %python -B %testutils/make_elf_reader_fixture.py %t.elf
+RUN: %objroot/test/elf-diff-probe %t.elf %t.elf
+RUN: %python -B %testutils/create_elf_diff_fixture.py %t.elf %t.old.elf %t.new.elf
+RUN: %objroot/test/elf-diff-probe %t.old.elf %t.new.elf --expect-hidden-changes

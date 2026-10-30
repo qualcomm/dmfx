@@ -1,0 +1,13 @@
+#---DMFXMapHeaderFields.test--- Plugin MapHeader Fields ---------#
+#BEGIN_COMMENT
+# Verifies required map header fields produced by DMFXPlugin are populated
+# from available plugin APIs for a real link. Vendor branding and target
+# vendor/OS metadata may be empty depending on the toolchain and target triple.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/Inputs/dmfx_input.c -o %t.o
+RUN: %link %t.o -L%dmfx_plugin_dir --plugin-config %p/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: test -f %t.out.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_plugin_map_header.py %t.out.map.bin
+#END_TEST

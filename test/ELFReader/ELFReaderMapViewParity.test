@@ -1,0 +1,9 @@
+#---ELFReaderMapViewParity.test------------------ ELF Reader Map View Parity --------------------#
+#BEGIN_COMMENT
+# Verifies ELF-only loading preserves section data in Map Output Sections as well as ELF views.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_reader_fixture.py %t.fixture.elf
+RUN: %dmfx_query --elf %t.fixture.elf > %t.query.txt
+RUN: %python %testutils/check_elf_reader_output.py map-sections %t.query.txt
+#END_TEST

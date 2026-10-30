@@ -1,0 +1,20 @@
+#---SegmentsView.test----------- Summary Segments Drilldown ------------#
+#BEGIN_COMMENT
+# Verifies the Summary toolbar Segments action opens Segments window and that
+# clicking a segment opens Output Sections filtered to that segment mapping.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/segments-view-probe %t.map.bin > %t.map.out
+RUN: %filecheck %s --input-file=%t.map.out
+
+CHECK: Summary Segments toolbar action found
+CHECK: Segments action launched
+CHECK: Segments toolbar search controls found
+CHECK: Segments toolbar search launched
+CHECK: Segments toolbar wildcard search verified
+CHECK: Segment click opened filtered Output Sections
+CHECK: Filtered segment id:
+CHECK: Filtered output section count:
+CHECK: Segments view probe passed
+#END_TEST

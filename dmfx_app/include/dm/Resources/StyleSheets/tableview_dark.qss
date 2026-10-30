@@ -1,0 +1,143 @@
+/* Tables */
+QTreeView,
+QTableView
+{
+    gridline-color: #31363b;
+    background-color: #232629;
+    border-radius: 6px;
+    color: #eff0f1;
+}
+
+#IncomingEdgeTable,#CurrentLiveEdgeTable,#OutgoingEdgeTable
+{
+    gridline-color: #31363b;
+    background-color: #232629;
+    border-radius: 6px;
+    color: black;
+}
+
+#TrampolineTableCellLabel
+{
+    gridline-color: #31363b;
+    background-color: #232629;
+    border-radius: 6px;
+    color: #eff0f1;
+}
+
+#MapLegendView
+{
+    gridline-color: #31363b;
+    background-color: #232629;
+    border: 1px solid #eff0f1;
+    border-radius: 2px;
+    color: #eff0f1;
+}
+
+QStatusBar
+{
+    background-color: #232629;
+    color: #eff0f1;
+}
+
+QStatusBar QLabel
+{
+    color: #eff0f1;
+}
+
+#CommandlineText
+{
+    background-color: #232629;
+    color: #eff0f1;
+}
+
+QTableView::item:selected:active,
+QTreeWidget::item:selected:active
+{
+    background: darkgreen;
+    color: #eff0f1;
+}
+
+
+QTreeView::branch {
+    background: #232629
+}
+
+QTreeView::branch:has-siblings:!adjoins-item {
+    background: #232629;
+}
+
+QTreeView::branch:has-siblings:adjoins-item {
+    background: #232629;
+}
+
+QTreeView::branch:!has-children:!has-siblings:adjoins-item {
+    background: #232629;
+}
+
+QTreeView::branch:closed:has-children:has-siblings {
+    border-image: none;
+    image: url(:/Icons/arrow_collapsed.png);
+    background: #232629;
+
+}
+
+QTreeView::branch:has-children:!has-siblings:closed {
+    border-image: none;
+    image: url(:/Icons/arrow_collapsed.png);
+    background: #232629;
+    width: 10px;
+	height: 10px;
+}
+
+QTreeView::branch:open:has-children:has-siblings {
+    border-image: none;
+    image: url(:/Icons/arrow_expanded.png);
+    background: #232629;
+}
+
+QTreeView::branch:open:has-children:!has-siblings {
+    border-image: none;
+    image: url(:/Icons/arrow_expanded.png);
+    background: #232629;
+}
+
+QHeaderView
+{
+    background-color: #31363b;
+    margin: 0px;
+    padding: 0px;
+
+}
+
+QHeaderView::section
+{
+    background-color: #31363b;
+    color: #eff0f1;
+    padding: 0.5ex;
+    border: 0.1ex solid #76797c;
+    border-radius: 0px;
+    text-align: center;
+}
+
+#BuildSizeDiffTable QHeaderView::section,
+#ELFDiffTable QHeaderView::section,
+#SegmentsDiffTable QHeaderView::section,
+#OutputSectionDiffTable QHeaderView::section
+{
+    text-align: left;
+}
+
+QTableCornerButton::section
+{
+    background-color: #31363b;
+    border: 0.1ex transparent #76797c;
+    border-radius: 0px;
+}
+
+QPushButton { color: silver;
+               background-color: #232629;
+               font: bold 15px;
+               border-radius: 5px;
+               height: 25px; width: 30px;}
+
+QPushButton:hover { background-color: green }

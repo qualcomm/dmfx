@@ -1,0 +1,658 @@
+# Download the ELD nightly SDK directly and checksum-verified prebuilt Qt.
+# Build/test/package DMFX without rebuilding either dependency.
+name: CI
+run-name: "CI PR #${{ github.event.pull_request.number }} @${{ github.event.pull_request.head.sha }}"
+
+on:
+  pull_request:
+    paths-ignore:
+      - .github/workflows/buildQt.yml
+      - .github/workflows/buildQtUbuntu24.yml
+      - .github/workflows/ci-win.yml
+      - .github/workflows/docs.yml
+      - .github/workflows/packageUbuntu24.yml
+      - .github/workflows/sanitize.yml
+  workflow_dispatch:
+    inputs:
+      eld_run_id:
+        description: Optional qualcomm/eld nightly-test.yml run override; leave blank for the latest available artifact
+        required: false
+        default: ''
+        type: string
+      qt_run_id:
+        description: Optional qualcomm/dmfx run ID; leave blank for the latest non-expired Qt Ubuntu 24 artifact
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test, and package DMFX
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:24.04
+    defaults:
+      run:
+        # Trace each command and retain the real exit status through log pipelines.
+        shell: bash --noprofile --norc -Eeuxo pipefail {0}
+    timeout-minutes: 180
+    env:
+      BUILD_DIR: ${{ github.workspace }}/build
+      DEPS_DIR: ${{ github.workspace }}/deps
+      INSTALL_DIR: ${{ github.workspace }}/dmfx-install
+      TOOLCHAIN_DIR: ${{ github.workspace }}/deps/install-nightly-toolchain
+      NIGHTLY_RUN_ID: ${{ inputs.eld_run_id || '' }}
+      SOURCE_REPOSITORY: qualcomm/eld
+      SOURCE_WORKFLOW: nightly-test.yml
+      SOURCE_ARCHIVE: install-nightly-toolchain.tar.xz
+      DOWNLOAD_DIR: ${{ github.workspace }}/.eld-download
+      QT_DIR: ${{ github.workspace }}/deps/qt-install
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      QT_QPA_PLATFORM: offscreen
+      LOG_DIR: /tmp/dmfx-oss-logs
+      BUILD_JOBS: '8'
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Report DMFX build environment
+        env:
+          QT_RUN_ID: ${{ inputs.qt_run_id || 'latest non-expired artifact' }}
+        run: |
+          mkdir -p "$LOG_DIR"
+          echo "::group::OSS CI environment"
+          echo "Dependency artifacts: $SOURCE_ARCHIVE / qt6-ubuntu24-x86_64"
+          echo "ELD source: $SOURCE_REPOSITORY / $SOURCE_WORKFLOW run ${NIGHTLY_RUN_ID:-latest non-expired artifact}"
+          echo "Qt source: qualcomm/dmfx run $QT_RUN_ID"
+          echo "Build/install directories: $BUILD_DIR / $INSTALL_DIR"
+          echo "Qt/ELD prefixes: $QT_DIR / $TOOLCHAIN_DIR"
+          echo "All C++ components use libc++; build jobs=$BUILD_JOBS"
+          cat /etc/os-release
+          uname -a
+          df -h "$GITHUB_WORKSPACE"
+          free -h
+          echo "::endgroup::"
+
+      - name: Install system dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            ccache \
+            cmake \
+            git \
+            libdbus-1-3 \
+            libegl1 \
+            libegl1-mesa-dev \
+            libfontconfig1 \
+            libfreetype6 \
+            libgl1 \
+            libgl1-mesa-dev \
+            libicu74 \
+            libicu-dev \
+            libinput10 \
+            libpcre2-16-0 \
+            libsqlite3-0 \
+            libssl-dev \
+            libx11-6 \
+            libx11-xcb1 \
+            libxcb-cursor0 \
+            libxcb-glx0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-randr0 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-shm0 \
+            libxcb-sync1 \
+            libxcb-util1 \
+            libxcb-xfixes0 \
+            libxcb-xinerama0 \
+            libxcb-xkb1 \
+            libxext6 \
+            libxfixes3 \
+            libxi6 \
+            libxkbcommon-x11-0 \
+            libxkbcommon0 \
+            libxrandr2 \
+            libxrender1 \
+            libxtst6 \
+            libzstd-dev \
+            ninja-build \
+            pkg-config \
+            xz-utils \
+            zlib1g-dev \
+            zstd
+
+      - name: Checkout DMFX
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Python 3.12
+        id: setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          "$PYTHON_EXECUTABLE" -m pip install --upgrade pip
+          "$PYTHON_EXECUTABLE" -m pip install coverage lit pybind11 PyYAML
+          "$PYTHON_EXECUTABLE" --version
+          "$PYTHON_EXECUTABLE" -m coverage --version
+          cmake --version
+          ninja --version
+          "$PYTHON_EXECUTABLE" -m pip list
+
+      - name: Install Bitsery headers
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v5.2.5 https://github.com/fraillt/bitsery.git "$RUNNER_TEMP/bitsery"
+          mkdir -p /opt/bitsery
+          cp -R "$RUNNER_TEMP/bitsery/include" /opt/bitsery/include
+          test -f /opt/bitsery/include/bitsery/bitsery.h
+
+      - name: Resolve latest ELD nightly SDK artifact
+        id: nightly-artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+          from pathlib import Path
+
+          repository = os.environ["SOURCE_REPOSITORY"]
+          workflow = os.environ["SOURCE_WORKFLOW"]
+          requested_run = os.environ["NIGHTLY_RUN_ID"].strip()
+          if requested_run and (not requested_run.isdecimal() or int(requested_run) <= 0):
+              raise SystemExit("::error::eld_run_id must be a positive integer")
+
+          def api(path):
+              request = urllib.request.Request(
+                  f"https://api.github.com/repos/{repository}/actions/{path}",
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+              )
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  return json.load(response)
+
+          workflow_id = api(f"workflows/{workflow}")["id"]
+          artifact_name = os.environ["SOURCE_ARCHIVE"]
+          endpoint = f"runs/{requested_run}/artifacts" if requested_run else "artifacts"
+          candidates = []
+          page = 1
+          while True:
+              query = urllib.parse.urlencode({"name": artifact_name, "per_page": 100, "page": page})
+              artifacts = api(f"{endpoint}?{query}")["artifacts"]
+              candidates.extend(
+                  artifact for artifact in artifacts
+                  if artifact["name"] == artifact_name
+                  and not artifact["expired"] and artifact.get("size_in_bytes", 0) > 0
+              )
+              if len(artifacts) < 100:
+                  break
+              page += 1
+
+          selected = None
+          for artifact in sorted(candidates, key=lambda item: (item["created_at"], item["id"]), reverse=True):
+              run_id = requested_run or str(artifact["workflow_run"]["id"])
+              run = api(f"runs/{run_id}")
+              if run["workflow_id"] == workflow_id and run["event"] in ("schedule", "workflow_dispatch"):
+                  selected = {"artifact": artifact, "run": run}
+                  break
+          if selected is None:
+              raise SystemExit(f"::error::No non-expired {artifact_name} uploaded by {repository}/{workflow}; no release or source-build fallback is available")
+          artifact = selected["artifact"]
+          run = selected["run"]
+          (Path(os.environ["LOG_DIR"]) / "nightly-artifact.json").write_text(json.dumps(selected, indent=2) + "\n")
+          print(f"Selected artifact {artifact['id']} created at {artifact['created_at']}")
+          print(f"Nightly run: {run['id']}; revision: {run['head_sha']}; status: {run['status']}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"artifact_id={artifact['id']}\nrun_id={run['id']}\n")
+          PY
+
+      - name: Download ELD nightly SDK artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ steps.nightly-artifact.outputs.artifact_id }}
+          run-id: ${{ steps.nightly-artifact.outputs.run_id }}
+          repository: ${{ env.SOURCE_REPOSITORY }}
+          github-token: ${{ github.token }}
+          path: ${{ env.DOWNLOAD_DIR }}
+          merge-multiple: true
+          digest-mismatch: error
+
+      - name: Select Qt artifact run
+        id: qt-artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QT_RUN_ID: ${{ inputs.qt_run_id }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+
+          run_id = os.environ.get("QT_RUN_ID", "").strip()
+          if run_id:
+              if not run_id.isdecimal():
+                  raise SystemExit("::error::qt_run_id must be a numeric workflow run ID")
+          else:
+              latest = None
+              page = 1
+              while True:
+                  query = urllib.parse.urlencode({
+                      "name": "qt6-ubuntu24-x86_64", "per_page": 100, "page": page
+                  })
+                  request = urllib.request.Request(
+                      f"https://api.github.com/repos/qualcomm/dmfx/actions/artifacts?{query}",
+                      headers={
+                          "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                          "Accept": "application/vnd.github+json",
+                          "X-GitHub-Api-Version": "2022-11-28",
+                      },
+                  )
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      artifacts = json.load(response)["artifacts"]
+                  for artifact in artifacts:
+                      if artifact["name"] != "qt6-ubuntu24-x86_64" or artifact["expired"]:
+                          continue
+                      if latest is None or (artifact["created_at"], artifact["id"]) > (latest["created_at"], latest["id"]):
+                          latest = artifact
+                  if len(artifacts) < 100:
+                      break
+                  page += 1
+              if latest is None:
+                  raise SystemExit("::error::No non-expired qt6-ubuntu24-x86_64 artifact found in qualcomm/dmfx")
+              run_id = str(latest["workflow_run"]["id"])
+              print(f"Selected artifact {latest['id']} created at {latest['created_at']}")
+
+          print(f"Qt source: qualcomm/dmfx run {run_id}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"run_id={run_id}\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(f"- Qt dependency: qt6-ubuntu24-x86_64 from qualcomm/dmfx run {run_id}\n")
+          PY
+
+      - name: Download Qt libraries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: qt6-ubuntu24-x86_64
+          path: ${{ runner.temp }}/qt-artifact
+          github-token: ${{ github.token }}
+          repository: qualcomm/dmfx
+          run-id: ${{ steps.qt-artifact.outputs.run_id }}
+
+      - name: Extract dependency artifacts
+        run: |
+          set -euo pipefail
+          rm -rf "$DEPS_DIR"
+          mkdir -p "$DEPS_DIR"
+          (cd "$DOWNLOAD_DIR" && sha256sum "$SOURCE_ARCHIVE") \
+            2>&1 | tee "$LOG_DIR/eld-checksum.log"
+          (cd "$RUNNER_TEMP/qt-artifact" && sha256sum --check qt6-ubuntu24-x86_64.tar.xz.sha256)
+          python - <<'PY'
+          import os
+          import posixpath
+          import tarfile
+          from pathlib import Path, PurePosixPath
+
+          root = "install-nightly-toolchain"
+          destination = Path(os.environ["TOOLCHAIN_DIR"])
+          if destination.exists():
+              raise SystemExit(f"::error::SDK destination already exists: {destination}")
+          with tarfile.open(Path(os.environ["DOWNLOAD_DIR"]) / os.environ["SOURCE_ARCHIVE"], "r:xz") as archive:
+              members = archive.getmembers()
+              links = {posixpath.normpath(member.name) for member in members if member.issym() or member.islnk()}
+              for member in members:
+                  path = PurePosixPath(member.name)
+                  if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != root:
+                      raise SystemExit(f"::error::Unexpected SDK archive path: {member.name}")
+                  if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
+                      raise SystemExit(f"::error::Unsupported SDK archive entry: {member.name}")
+                  if any(str(parent) in links for parent in path.parents):
+                      raise SystemExit(f"::error::SDK archive entry traverses a link: {member.name}")
+                  if member.issym() or member.islnk():
+                      target = posixpath.normpath(posixpath.join(str(path.parent), member.linkname) if member.issym() else member.linkname)
+                      if target != root and not target.startswith(root + "/"):
+                          raise SystemExit(f"::error::Non-relocatable SDK link: {member.name} -> {member.linkname}")
+              archive.extractall(destination.parent, members=members)
+          PY
+          tar -xJf "$RUNNER_TEMP/qt-artifact/qt6-ubuntu24-x86_64.tar.xz" -C "$DEPS_DIR"
+          if [[ ! -e "$TOOLCHAIN_DIR/bin/hexagon-clang" ]]; then
+            cat > "$TOOLCHAIN_DIR/bin/hexagon-clang" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          tool_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+          exec "$tool_dir/clang" --target=hexagon-unknown-none-elf "$@"
+          EOF
+            chmod +x "$TOOLCHAIN_DIR/bin/hexagon-clang"
+          fi
+          test -x "$TOOLCHAIN_DIR/bin/hexagon-clang"
+          test -x "$TOOLCHAIN_DIR/bin/ld.eld"
+          test -d "$TOOLCHAIN_DIR/include/ELD/PluginAPI"
+          test -e "$TOOLCHAIN_DIR/lib/libLW.so"
+          test -f "$TOOLCHAIN_DIR/lib/cmake/llvm/LLVMConfig.cmake"
+          for tool in clang clang++ llvm-config llvm-ar llvm-profdata llvm-cov FileCheck; do
+            test -x "$TOOLCHAIN_DIR/bin/$tool"
+          done
+          for module in Core Gui Widgets Charts Core5Compat OpenGL OpenGLWidgets; do
+            test -f "$QT_DIR/lib/cmake/Qt6$module/Qt6${module}Config.cmake"
+          done
+          test -f "$QT_DIR/lib/cmake/Qt6/Qt6Config.cmake"
+          test -f "$QT_DIR/lib/cmake/Qt6/FindWrapOpenGL.cmake"
+          test -f "$QT_DIR/plugins/platforms/libqoffscreen.so"
+          test -f "$QT_DIR/plugins/platforms/libqxcb.so"
+          echo "$TOOLCHAIN_DIR/bin" >> "$GITHUB_PATH"
+          echo "$QT_DIR/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$TOOLCHAIN_DIR/lib:$QT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+          echo "QT_PLUGIN_PATH=$QT_DIR/plugins" >> "$GITHUB_ENV"
+          echo "QT_QPA_PLATFORM_PLUGIN_PATH=$QT_DIR/plugins/platforms" >> "$GITHUB_ENV"
+
+      - name: Validate dependency SDKs and C++ ABI
+        run: |
+          "$QT_DIR/libexec/moc" --version
+          for path in include/llvm/Object/ELFObjectFile.h include/llvm-c/Core.h \
+            include/ELD/PluginAPI/LinkerWrapper.h include/c++/v1/string \
+            lib/libc++.so lib/libc++.so.1 lib/libc++abi.so.1; do
+            test -s "$TOOLCHAIN_DIR/$path"
+          done
+          "$TOOLCHAIN_DIR/bin/clang" --version
+          "$TOOLCHAIN_DIR/bin/llvm-config" --version --host-target --libdir
+          "$TOOLCHAIN_DIR/bin/llvm-config" --libs object
+          printf '#include <string>\nint main() { return std::string("dmfx").size() != 4; }\n' | \
+            "$TOOLCHAIN_DIR/bin/clang++" -stdlib=libc++ -L"$TOOLCHAIN_DIR/lib" \
+              -x c++ - -o "$RUNNER_TEMP/dmfx-libcxx-smoke"
+          "$RUNNER_TEMP/dmfx-libcxx-smoke"
+          resource_dir="$("$TOOLCHAIN_DIR/bin/clang" -print-resource-dir)"
+          [[ "$resource_dir" == "$TOOLCHAIN_DIR/"* ]]
+          test -s "$resource_dir/include/stddef.h"
+          find "$resource_dir" -name 'libclang_rt.profile*.a' > "$LOG_DIR/profile-runtime-files.log"
+          if [[ ! -s "$LOG_DIR/profile-runtime-files.log" ]]; then
+            echo "::error::Missing matching Clang compiler-rt profile runtime in $resource_dir"
+            exit 1
+          fi
+          test "$("$TOOLCHAIN_DIR/bin/hexagon-clang" -print-target-triple)" = hexagon-unknown-none-elf
+          for binary in "$TOOLCHAIN_DIR/lib/libLW.so"; do
+            ldd "$binary" > "$LOG_DIR/$(basename "$binary").ldd.log"
+            cat "$LOG_DIR/$(basename "$binary").ldd.log"
+            if grep -q 'not found' "$LOG_DIR/$(basename "$binary").ldd.log"; then
+              echo "::error::Dependency SDK has an unresolved runtime: $binary"
+              exit 1
+            fi
+            grep -F 'libc++.so' "$LOG_DIR/$(basename "$binary").ldd.log"
+          done
+
+      - name: Restore compiler cache
+        id: compiler-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: dmfx-oss-${{ runner.os }}-${{ github.sha }}
+          fail-on-cache-miss: false
+          restore-keys: |
+            dmfx-oss-${{ runner.os }}-
+
+      - name: Configure DMFX
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          # Compiler, SDK libraries, FileCheck, and coverage tools must all come
+          # from the same producer. Falling back to system LLVM hides ABI errors.
+          HOST_CLANG="$TOOLCHAIN_DIR/bin/clang"
+          HOST_CLANGXX="$TOOLCHAIN_DIR/bin/clang++"
+          rm -rf "$BUILD_DIR" "$INSTALL_DIR"
+          mkdir -p "$CCACHE_DIR"
+          ccache --zero-stats
+          ccache --set-config max_size=5G
+          "$PYTHON_EXECUTABLE" -m coverage --version
+          cmake --log-level=VERBOSE -S "$GITHUB_WORKSPACE" -B "$BUILD_DIR" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" \
+            -DCMAKE_PREFIX_PATH="$QT_DIR" \
+            -DQT_INSTALL_LOCATION="$QT_DIR" \
+            -DTOOLCHAIN_PATH="$TOOLCHAIN_DIR" \
+            -DLLVM_DIR="$TOOLCHAIN_DIR/lib/cmake/llvm" \
+            -DFILECHECK_EXECUTABLE="$TOOLCHAIN_DIR/bin/FileCheck" \
+            -DPython3_EXECUTABLE="$PYTHON_EXECUTABLE" \
+            -DDMFX_PLUGIN_FLAVOR=OSS \
+            -DDMFX_ENABLE_LLVM_COV=ON \
+            -DCMAKE_C_COMPILER="$HOST_CLANG" \
+            -DCMAKE_CXX_COMPILER="$HOST_CLANGXX" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS=-stdlib=libc++ \
+            -DCMAKE_EXE_LINKER_FLAGS="-stdlib=libc++ -L$TOOLCHAIN_DIR/lib" \
+            -DCMAKE_SHARED_LINKER_FLAGS="-stdlib=libc++ -L$TOOLCHAIN_DIR/lib" \
+            -DCMAKE_MODULE_LINKER_FLAGS="-stdlib=libc++ -L$TOOLCHAIN_DIR/lib" \
+            2>&1 | tee "$LOG_DIR/configure.log"
+
+      - name: Build DMFX
+        run: |
+          set -euo pipefail
+          cmake --build "$BUILD_DIR" --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$LOG_DIR/build.log"
+
+      - name: Show cache usage statistics
+        run: ccache --show-stats
+
+      - name: Save compiler cache
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+
+      - name: Run tests
+        run: |
+          set -euo pipefail
+          set +e
+          cmake --build "$BUILD_DIR" --target check-dmfx --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$BUILD_DIR/dmfx-tests.log"
+          test_status=("${PIPESTATUS[@]}")
+          set -e
+          echo "Test build exit code: ${test_status[0]}; log capture exit code: ${test_status[1]}"
+          if (( test_status[0] != 0 )); then
+            echo "::error::Tests failed (exit ${test_status[0]}). See dmfx-tests.log and test/lit-results.json in dmfx-oss-coverage."
+            tail -n 80 "$BUILD_DIR/dmfx-tests.log"
+            exit "${test_status[0]}"
+          fi
+          if (( test_status[1] != 0 )); then
+            echo "::error::Could not capture the test log (exit ${test_status[1]})."
+            exit "${test_status[1]}"
+          fi
+
+      - name: Run coverage summary
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cmake --build "$BUILD_DIR" --target dmfx-coverage-report --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$BUILD_DIR/dmfx-coverage-summary.log"
+
+      - name: Run LLVM source coverage
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cmake --build "$BUILD_DIR" --target dmfx-llvm-cov --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$BUILD_DIR/dmfx-llvm-cov.log"
+
+      - name: Run Python source coverage
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cmake --build "$BUILD_DIR" --target dmfx-python-cov --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$BUILD_DIR/dmfx-python-cov.log"
+
+      - name: Install DMFX
+        run: |
+          set -euo pipefail
+          cmake --install "$BUILD_DIR" --verbose \
+            2>&1 | tee "$LOG_DIR/install.log"
+          # CMake's binary dependency scan cannot see libraries loaded later by
+          # plugins (notably Qt6XcbQpa). Bundle all built Qt shared libraries,
+          # preserving their SONAME symlinks, rather than testing against QT_DIR.
+          shopt -s nullglob
+          qt_libraries=("$QT_DIR"/lib/libQt6*.so*)
+          test "${#qt_libraries[@]}" -gt 0
+          cp -a "${qt_libraries[@]}" "$INSTALL_DIR/app/lib/"
+
+      - name: Verify DMFX installation
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          plugin_modules=("$INSTALL_DIR"/plugin/lib/OSS/DMFXPy*.so)
+          test -e "$INSTALL_DIR/plugin/lib/OSS/libDMFXPlugin.so"
+          test "${#plugin_modules[@]}" -eq 1
+          test -x "$INSTALL_DIR/app/bin/dmfx"
+          test -x "$INSTALL_DIR/app/bin/dmfx-query"
+          test -x "$INSTALL_DIR/app/bin/text2binarymap"
+          test -f "$INSTALL_DIR/app/bin/qt.conf"
+          test -f "$INSTALL_DIR/app/bin/plugins/platforms/libqoffscreen.so"
+          test -f "$INSTALL_DIR/app/bin/plugins/platforms/libqxcb.so"
+          env -i \
+            HOME="$HOME" \
+            PATH=/usr/bin:/bin \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            QT_QPA_PLATFORM=offscreen \
+            "$INSTALL_DIR/app/bin/dmfx" --help > "$LOG_DIR/installed-dmfx-help.log"
+          env -i \
+            HOME="$HOME" \
+            PATH=/usr/bin:/bin \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            "$INSTALL_DIR/app/bin/dmfx-query" --help > "$LOG_DIR/installed-query-help.log"
+          env LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            ldd "$INSTALL_DIR/app/bin/plugins/platforms/libqxcb.so" > "$BUILD_DIR/dmfx-qxcb-ldd.log"
+          if grep -q 'not found' "$BUILD_DIR/dmfx-qxcb-ldd.log"; then
+            cat "$BUILD_DIR/dmfx-qxcb-ldd.log"
+            exit 1
+          fi
+          env LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            ldd "$INSTALL_DIR/app/bin/dmfx" > "$BUILD_DIR/dmfx-install-ldd.log"
+          if grep -q 'not found' "$BUILD_DIR/dmfx-install-ldd.log"; then
+            cat "$BUILD_DIR/dmfx-install-ldd.log"
+            exit 1
+          fi
+          awk '/libQt6/ { print $3 }' "$BUILD_DIR/dmfx-install-ldd.log" "$BUILD_DIR/dmfx-qxcb-ldd.log" \
+            > "$BUILD_DIR/dmfx-qt-ldd.log"
+          # Every Qt dependency, not merely one, must resolve to the installed
+          # application. A mixed build/install Qt runtime is not a valid bundle.
+          test -s "$BUILD_DIR/dmfx-qt-ldd.log"
+          while IFS= read -r library; do
+            case "$library" in
+              "$INSTALL_DIR/app/"*) ;;
+              *) echo "::error::Qt dependency escaped the install tree: $library"; exit 1 ;;
+            esac
+          done < "$BUILD_DIR/dmfx-qt-ldd.log"
+          # Import the installed Python module, not the build-tree extension.
+          env PYTHONPATH="$INSTALL_DIR/plugin/lib/OSS" \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+            python -c 'import DMFXPy; print("Installed DMFXPy:", DMFXPy.__file__)'
+
+      - name: Verify installed application with test data
+        run: |
+          set -euo pipefail
+          SMOKE_TEXT_MAP="$BUILD_DIR/test/App/Output/TextMapToBinaryConverter.test.tmp.map"
+          test -f "$SMOKE_TEXT_MAP"
+          env -i \
+            HOME="$HOME" \
+            PATH=/usr/bin:/bin \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            "$INSTALL_DIR/app/bin/text2binarymap" \
+            --text-map "$SMOKE_TEXT_MAP" \
+            -o "$BUILD_DIR/dmfx-ci-smoke.map.bin"
+          env -i \
+            HOME="$HOME" \
+            PATH=/usr/bin:/bin \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            QT_QPA_PLATFORM=offscreen \
+            "$INSTALL_DIR/app/bin/dmfx" \
+            --map-file "$BUILD_DIR/dmfx-ci-smoke.map.bin" \
+            --input-analysis \
+            --dump-input-analysis-tree \
+            > "$BUILD_DIR/dmfx-install-tree.log"
+          grep -q libsample.a "$BUILD_DIR/dmfx-install-tree.log"
+
+      - name: Package DMFX artifact
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dmfx-oss-bundle"
+          cp -a "$INSTALL_DIR" "$GITHUB_WORKSPACE/dmfx-oss-bundle/dmfx"
+          cp -a "$TOOLCHAIN_DIR" "$GITHUB_WORKSPACE/dmfx-oss-bundle/eld-toolchain"
+          shopt -s nullglob
+          logs=("$BUILD_DIR"/dmfx-*.log)
+          if (( ${#logs[@]} )); then
+            cp "${logs[@]}" "$GITHUB_WORKSPACE/dmfx-oss-bundle/"
+          fi
+          cat > "$GITHUB_WORKSPACE/dmfx-oss-bundle/setup-env.sh" <<'EOF'
+          #!/usr/bin/env bash
+          bundle_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          export PATH="$bundle_dir/dmfx/app/bin:$bundle_dir/eld-toolchain/bin:$PATH"
+          export LD_LIBRARY_PATH="$bundle_dir/dmfx/app/lib:$bundle_dir/eld-toolchain/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export PYTHONPATH="$bundle_dir/dmfx/plugin/lib/OSS${PYTHONPATH:+:$PYTHONPATH}"
+          EOF
+          chmod +x "$GITHUB_WORKSPACE/dmfx-oss-bundle/setup-env.sh"
+          tar -C "$GITHUB_WORKSPACE" -cJf dmfx-oss-ubuntu24-x86_64.tar.xz dmfx-oss-bundle
+          sha256sum dmfx-oss-ubuntu24-x86_64.tar.xz > dmfx-oss-ubuntu24-x86_64.tar.xz.sha256
+          du -h dmfx-oss-ubuntu24-x86_64.tar.xz
+
+      - name: Upload DMFX artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dmfx-oss-ubuntu24-x86_64
+          path: |
+            dmfx-oss-ubuntu24-x86_64.tar.xz
+            dmfx-oss-ubuntu24-x86_64.tar.xz.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dmfx-oss-coverage
+          path: |
+            ${{ env.LOG_DIR }}
+            ${{ env.BUILD_DIR }}/CMakeCache.txt
+            ${{ env.BUILD_DIR }}/CMakeFiles/CMakeConfigureLog.yaml
+            ${{ env.BUILD_DIR }}/dmfx-*.log
+            ${{ env.BUILD_DIR }}/dmfx-*-cov.log
+            ${{ env.BUILD_DIR }}/dmfx-tests.log
+            ${{ env.BUILD_DIR }}/test/lit-results.json
+            ${{ env.BUILD_DIR }}/test/llvm-cov
+            ${{ env.BUILD_DIR }}/test/python-cov
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarize OSS CI result
+        if: always()
+        run: |
+          {
+            echo '## DMFX OSS CI'
+            echo "- Job result: ${{ job.status }}"
+            echo '- Compiler/LLVM/ELD: downloaded libc++ SDK; Qt: qtbase, qtcharts, qt5compat'
+            echo "- ELD nightly source: $SOURCE_REPOSITORY / $SOURCE_WORKFLOW"
+            echo "- ELD nightly run: ${{ steps.nightly-artifact.outputs.run_id }}; artifact: ${{ steps.nightly-artifact.outputs.artifact_id }}"
+            echo '- Checks: lit tests, LLVM/Python coverage, installed tools, Qt loader paths, DMFXPy import'
+            echo '- Package: dmfx-oss-ubuntu24-x86_64; logs and coverage: dmfx-oss-coverage'
+          } >> "$GITHUB_STEP_SUMMARY"

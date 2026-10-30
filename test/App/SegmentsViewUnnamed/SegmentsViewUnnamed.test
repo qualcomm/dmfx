@@ -1,0 +1,16 @@
+#---SegmentsViewUnnamed.test----- Unnamed Segments Numbering ------------#
+#BEGIN_COMMENT
+# Verifies that when segments have no name available, the Segments table and
+# the Output Sections "Segments" column fall back to numbered labels like
+# "Segment 1", "Segment 2", etc. instead of showing blank names.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py unname-segments %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/segments-numbered-probe %t.map.bin > %t.map.out
+RUN: %filecheck %s --input-file=%t.map.out
+
+CHECK: Unnamed segments table numbered: Segment 1,Segment 2,Segment 3
+CHECK: Output section .text.hot segments: Segment 1,Segment 2
+CHECK: Segments numbered probe passed
+#END_TEST

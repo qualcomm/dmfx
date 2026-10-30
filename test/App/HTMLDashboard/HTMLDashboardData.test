@@ -1,0 +1,32 @@
+#---HTMLDashboardData.test-------- HTML Dashboard Data Validation ------#
+#BEGIN_COMMENT
+# Verifies HTML dashboard data matches the reference probe for binary maps,
+# text maps, GNU maps, relocatable ELF objects, and static archives.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard.py create %t.map.bin
+RUN: mkdir -p %t.work
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.map.bin
+RUN: %objroot/test/html-dashboard-data-probe --map-file %t.map.bin > %t.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardData.test.tmp.map.bin_dashboard %t.reference.json
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/test/App/InputAnalysisTreeView/Inputs/create_multi_directory_fixture.py %t.relative.map.bin --relative-paths
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.relative.map.bin
+RUN: %objroot/test/html-dashboard-data-probe --map-file %t.relative.map.bin > %t.relative.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardData.test.tmp.relative.map.bin_dashboard %t.relative.reference.json
+RUN: printf '# Linker from Test Version 1.0\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.map
+RUN: cd %t.work && %dmfx --dashboard --text-map %t.map
+RUN: %objroot/test/html-dashboard-data-probe --map-file %t.map.bin > %t.text.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardData.test.tmp.map_dashboard %t.text.reference.json
+RUN: printf 'GNU ld (GNU Binutils) 2.42\nLinker script and memory map\n\nLOAD libsample.a(member.o)\n\n.text 0x1000 0x10\n .text.part 0x1000 0x10 libsample.a(member.o)\n                0x1000                function_one\n' > %t.gnu.map
+RUN: cd %t.work && %dmfx --dashboard --gnu-map %t.gnu.map
+RUN: %objroot/test/html-dashboard-data-probe --map-file %t.gnu.map.bin > %t.gnu.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardData.test.tmp.gnu.map_dashboard %t.gnu.reference.json
+RUN: %clang %clangOpts -c %srcroot/test/App/RelocatableInputs/Inputs/relocatable_input.c -o %t.o
+RUN: cd %t.work && %dmfx --dashboard --elf %t.o
+RUN: %objroot/test/html-dashboard-data-probe --elf %t.o > %t.elf.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardData.test.tmp.o_dashboard %t.elf.reference.json
+RUN: %ar rcs %t.a %t.o
+RUN: cd %t.work && %dmfx --dashboard --archive %t.a
+RUN: %objroot/test/html-dashboard-data-probe --archive %t.a > %t.archive.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardData.test.tmp.a_dashboard %t.archive.reference.json
+#END_TEST

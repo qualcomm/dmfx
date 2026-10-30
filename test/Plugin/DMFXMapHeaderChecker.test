@@ -1,0 +1,13 @@
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
+#---DMFXMapHeaderChecker.test----- Map Header Checker ---------#
+#BEGIN_COMMENT
+# Verifies map header validation accepts empty optional branding fields while
+# rejecting non-string optional fields and empty or invalid mandatory fields.
+# Covers architecture, address size, GP and ABI sizes, link type, linker command
+# tokens, and entry symbol validation using mocked headers without a toolchain.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/check_plugin_map_header_test.py
+#END_TEST

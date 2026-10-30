@@ -1,0 +1,1 @@
+RUN: %python %testutils/check_lit_runtime_library_paths.py

@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+
+import os
+
+from lit.main import main
+
+
+config_map = {}
+
+
+def map_config(source_cfg, site_cfg):
+    source_cfg = os.path.realpath(source_cfg)
+    source_cfg = os.path.normcase(source_cfg)
+    site_cfg = os.path.normpath(site_cfg)
+    config_map[source_cfg] = site_cfg
+
+
+builtin_parameters = {"build_mode": ""}
+
+map_config(r"@CMAKE_CURRENT_SOURCE_DIR@/lit.cfg.py",
+           r"@CMAKE_CURRENT_BINARY_DIR@/lit.site.cfg.py")
+
+builtin_parameters["config_map"] = config_map
+
+
+if __name__ == "__main__":
+    main(builtin_parameters)

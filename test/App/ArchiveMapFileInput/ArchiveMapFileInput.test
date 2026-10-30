@@ -1,0 +1,14 @@
+#---ArchiveMapFileInput.test---- archive payload via --map-file --------#
+#BEGIN_COMMENT
+# Verifies --map-file accepts archive payloads even without a .a suffix by
+# rejecting invalid binary-map decodes and falling back to archive parsing.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_archive_reader_fixture.py %t.libsample.a
+RUN: cp %t.libsample.a %t.archivepayload
+RUN: %dmfx_query --map-file %t.archivepayload --summary-only > %t.query.out
+RUN: %python %testutils/check_contains.py %t.query.out "output_section_count        : 4"
+RUN: %python %testutils/check_contains.py %t.query.out "input_table_record_count    : 2"
+RUN: %python %testutils/check_contains.py %t.query.out "input_section_count         : 8"
+RUN: %python %testutils/check_contains.py %t.query.out "resolved_symbol_count       : 8"
+#END_TEST

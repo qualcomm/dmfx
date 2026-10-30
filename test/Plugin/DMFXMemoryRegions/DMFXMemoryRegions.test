@@ -1,0 +1,29 @@
+#REQUIRES: toolchain
+RUN: %clang -c %p/Inputs/input.c -o %t.o
+RUN: %link %t.o -L%p/Inputs -T%p/Inputs/script.t -L%dmfx_plugin_dir --plugin-config %srcroot/test/Plugin/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_memory_regions.py %t.out.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_map_integrity.py --map-file %t.out.map.bin
+RUN: %dmfx_query --map-file %t.out.map.bin > %t.query.txt
+RUN: %filecheck %s --check-prefix=QUERY < %t.query.txt
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py %t.out.map.bin --summary-only > %t.py.txt
+RUN: %filecheck %s --check-prefix=PYMAP < %t.py.txt
+RUN: %link %t.o -L%dmfx_plugin_dir --plugin-config %srcroot/test/Plugin/Inputs/dmfx.config --dmfx -Map %t.plain.map.txt -o %t.plain.out
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_memory_regions.py %t.plain.out.map.bin --no-regions
+
+QUERY: Map Memory Regions
+QUERY: memory_region_count{{ *}}: 5
+QUERY: name{{ *}}: ROM
+QUERY-NEXT: origin{{ *}}: 0x10000
+QUERY-NEXT: length{{ *}}: 0x10000
+QUERY: attributes{{ *}}: (rx)
+QUERY: name{{ *}}: RAM
+QUERY-NEXT: origin{{ *}}: 0x20000
+QUERY-NEXT: length{{ *}}: 0x8000
+QUERY: attributes{{ *}}: (rw!x)
+QUERY: name{{ *}}: UNUSED
+QUERY-NEXT: origin{{ *}}: 0x100000000
+QUERY-NEXT: length{{ *}}: 0x200000000
+QUERY: name{{ *}}: EMPTY
+QUERY-NEXT: origin{{ *}}: 0x40000
+QUERY-NEXT: length{{ *}}: 0x0
+PYMAP: MemoryRegion count: 5

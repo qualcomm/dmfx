@@ -1,0 +1,7 @@
+# id name archive size sections symbols  ("-" means empty)
+1 - archive_x 0 0 0
+2 member_x.o archive_x 80 1 1
+3 - archive_y 0 0 0
+4 sub/member_y1.o archive_y 96 1 1
+5 sub/member_y2.o archive_y 112 1 0
+6 root_obj.o - 128 2 1

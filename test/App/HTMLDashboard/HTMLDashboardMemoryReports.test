@@ -1,0 +1,12 @@
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/create_memory_report_fixture.py %t.map.bin
+RUN: %objroot/test/memory-report-data-probe %t.map.bin
+RUN: mkdir -p %t.work
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.map.bin
+RUN: %objroot/test/html-dashboard-data-probe --map-file %t.map.bin > %t.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardMemoryReports.test.tmp.map.bin_dashboard %t.reference.json
+RUN: %python %testutils/check_contains.py %t.work/dmfx_HTMLDashboardMemoryReports.test.tmp.map.bin_dashboard/memory-reports.html "RAM &lt;&amp;&gt;"
+RUN: %python %testutils/check_contains.py %t.work/dmfx_HTMLDashboardMemoryReports.test.tmp.map.bin_dashboard/memory-reports.html "Region capacity exceeded"
+RUN: %python %testutils/check_contains.py %t.work/dmfx_HTMLDashboardMemoryReports.test.tmp.map.bin_dashboard/memory-reports.html "64-bit range"
+RUN: %python %testutils/check_contains.py %t.work/dmfx_HTMLDashboardMemoryReports.test.tmp.map.bin_dashboard/memory-reports.html "Unmapped Output Sections"
+#END_TEST

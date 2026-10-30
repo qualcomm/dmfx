@@ -1,0 +1,9 @@
+#---HTMLDashboardBrowserEnvironment.test--- Browser Sanitizer Isolation ---#
+#BEGIN_COMMENT
+# Verifies browser runtime isolation without changing the sanitizer environment
+# inherited by the DMFX test driver and instrumented child processes.
+#END_COMMENT
+#START_TEST
+RUN: %python -B %testutils/check_html_dashboard_browser_environment.py | %filecheck %s
+CHECK: Browser sanitizer environment isolation passed
+#END_TEST

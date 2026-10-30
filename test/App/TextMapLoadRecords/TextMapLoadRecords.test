@@ -1,0 +1,30 @@
+#UNSUPPORTED: windows
+#---TextMapLoadRecords.test--- ELD LOAD record handling ---------------#
+#BEGIN_COMMENT
+# Verifies ELD LOAD owner normalization for both canonical archive(member)
+# and archive(member)(reproducer)[attrs] forms, and checks query/GUI flows.
+#END_COMMENT
+#START_TEST
+RUN: printf '# Linker from Test Version 1.0\n# Linker based on LLVM version: 1.0\nLOAD libsample.a(member.o)\nEntry point: function_one\n\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.canonical.map
+RUN: %text2binarymap --text-map %t.canonical.map > %t.canonical.tool.out 2> %t.canonical.tool.err
+RUN: test -f %t.canonical.map.bin
+RUN: %dmfx_query --map-file %t.canonical.map.bin --summary-only > %t.canonical.bin.out
+RUN: %python %testutils/check_contains.py %t.canonical.bin.out "input_table_record_count    : 3"
+RUN: %python %testutils/check_contains.py %t.canonical.bin.out "input_section_count         : 2"
+RUN: %python %testutils/check_contains.py %t.canonical.bin.out "resolved_symbol_count       : 2"
+RUN: %dmfx_query --text-map %t.canonical.map --summary-only > %t.canonical.text.out 2> %t.canonical.text.err
+RUN: %python %testutils/check_contains.py %t.canonical.text.out "input_section_count         : 2"
+RUN: %python %testutils/check_contains.py %t.canonical.text.out "resolved_symbol_count       : 2"
+RUN: %python %testutils/check_contains.py %t.canonical.text.err "Info: Complete Segment records are unavailable in the text map; segments were left empty"
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --text-map %t.canonical.map --input-analysis --dump-input-analysis-tree > %t.canonical.tree.out 2> %t.canonical.tree.err
+RUN: %python %testutils/check_contains.py %t.canonical.tree.out "libsample.a"
+RUN: %python %testutils/check_contains.py %t.canonical.tree.out "  member.o"
+RUN: printf '# Linker from Test Version 1.0\n# Linker based on LLVM version: 1.0\nLOAD libsample.a(member.o)(objects/member.o)[RVC]\nEntry point: function_one\n\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.reproducer.map
+RUN: %text2binarymap --text-map %t.reproducer.map > %t.reproducer.tool.out 2> %t.reproducer.tool.err
+RUN: test -f %t.reproducer.map.bin
+RUN: %dmfx_query --map-file %t.reproducer.map.bin --summary-only > %t.reproducer.bin.out
+RUN: %python %testutils/check_contains.py %t.reproducer.bin.out "input_section_count         : 2"
+RUN: %python %testutils/check_contains.py %t.reproducer.bin.out "resolved_symbol_count       : 2"
+RUN: ! %text2binarymap --text-map %t.canonical.map --gnu-map %t.canonical.map > %t.mutual.out 2> %t.mutual.err
+RUN: %python %testutils/check_contains.py %t.mutual.err "DMFX[CommandLineMutuallyExclusive]"
+#END_TEST

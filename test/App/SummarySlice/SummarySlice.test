@@ -1,0 +1,16 @@
+#---SummarySlice.test----------- Summary Slice Output Filter ------------#
+#BEGIN_COMMENT
+# Verifies clicking a Summary pie-chart slice opens Output Sections view and
+# filters the table to matching output-section type rows.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/summary-slice-probe %t.map.bin > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Summary slice click opened filtered Output Sections
+CHECK: Summary slice type filter: Code
+CHECK: Toolbar Output Sections shows all rows
+CHECK: Toolbar Output Sections visible rows: {{[1-9][0-9]*}}
+CHECK: Summary slice probe passed
+#END_TEST

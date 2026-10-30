@@ -1,0 +1,14 @@
+#---InputAnalysisTreeViewDataCorrectness.test--- Input Analysis Data Correctness ---#
+#BEGIN_COMMENT
+# Verifies that the input analysis tree, and the per-input size, section
+# count, and symbol count data backing it, are computed correctly from a
+# generated bitsery map with an archive containing two members alongside a
+# standalone object file. Also verifies single-click and multi-select
+# input ID aggregation, including that clicking an archive node with
+# children excludes the archive's own id while multi-selecting it includes
+# the archive id plus all descendant ids.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %p/Inputs/create_data_correctness_fixture.py %t.map.bin
+RUN: %objroot/test/input-analysis-tree-probe %t.map.bin %p/Inputs/expected_tree.txt %p/Inputs/expected_data.txt /archive_a "2,3" "/archive_a,/standalone.o" "1,2,3,4"
+#END_TEST

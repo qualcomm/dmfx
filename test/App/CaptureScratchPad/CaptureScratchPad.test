@@ -1,0 +1,11 @@
+#UNSUPPORTED: windows
+#---CaptureScratchPad.test--- Persistent capture images in Scratchpad -------#
+#BEGIN_COMMENT
+# Verifies captures are saved with contextual names, copied to the clipboard,
+# inserted inline in Scratchpad, and saved with an absolute image path.
+#END_COMMENT
+#START_TEST
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/capture-scratchpad-probe | %filecheck %s
+
+CHECK: Capture persistence and Scratchpad markdown probe passed
+#END_TEST

@@ -1,0 +1,5 @@
+# id name archive size sections symbols  ("-" means empty)
+1 - archive_a 0 0 0
+2 member_one.o archive_a 256 2 3
+3 member_two.o archive_a 512 1 1
+4 standalone.o - 768 3 2

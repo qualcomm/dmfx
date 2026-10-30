@@ -1,0 +1,17 @@
+#---TrampolineInfo.test----------- Binary Map Trampoline Info ---------#
+#BEGIN_COMMENT
+# Verifies that linker-generated trampoline information is recorded in the
+# bitsery map and references the stub symbol, target symbol, and output section.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/Inputs/trampoline_input.c -o %t.o -ffunction-sections
+RUN: %link %t.o -T %p/Inputs/trampoline_script.t -L%dmfx_plugin_dir --plugin-config %p/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out --verbose --trace plugin > %t.log 2>&1
+RUN: %filecheck %s --check-prefix=LOG < %t.log
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_trampoline_info.py %t.out.map.bin
+
+LOG: Verbose: Writing output file
+LOG: DMFXPlugin::ActBeforeWritingOutput
+LOG: Binary map file written:
+
+#END_TEST

@@ -1,0 +1,29 @@
+#UNSUPPORTED: windows
+#---RelocatableInputs.test--------- Relocatable Input Section Routing ---#
+#BEGIN_COMMENT
+# Verifies relocatable ELF objects, both direct and in static archives, populate
+# Input Sections while Output Sections remain empty across summary, search, and
+# input analysis workflows.
+#END_COMMENT
+#START_TEST
+RUN: %clang %clangOpts -c %p/Inputs/relocatable_input.c -o %t.relocatable.o
+RUN: %ar rcs %t.relocatable.a %t.relocatable.o
+RUN: %dmfx_query --elf %t.relocatable.o --summary-only > %t.elf.query.out
+RUN: %python %testutils/check_contains.py %t.elf.query.out "output_section_count        : 0"
+RUN: %python %testutils/check_contains.py %t.elf.query.out "input_section_count         :"
+RUN: %dmfx_query --map-file %t.relocatable.o --summary-only > %t.map-file.query.out
+RUN: %python %testutils/check_contains.py %t.map-file.query.out "output_section_count        : 0"
+RUN: %python %testutils/check_contains.py %t.map-file.query.out "input_section_count         :"
+RUN: QT_QPA_PLATFORM=offscreen %objroot/dmfx_app/tools/dmfx --elf %t.relocatable.o --input-analysis --dump-input-analysis-tree > %t.elf.tree.out
+RUN: %python %testutils/check_contains.py %t.elf.tree.out "RelocatableInputs.test.tmp.relocatable.o"
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/relocatable-input-probe --elf %t.relocatable.o > %t.elf.probe.out
+RUN: %filecheck %s --input-file=%t.elf.probe.out
+RUN: %dmfx_query --archive %t.relocatable.a --summary-only > %t.archive.query.out
+RUN: %python %testutils/check_contains.py %t.archive.query.out "output_section_count        : 0"
+RUN: %python %testutils/check_contains.py %t.archive.query.out "input_section_count         :"
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/relocatable-input-probe --archive %t.relocatable.a > %t.archive.probe.out
+RUN: %filecheck %s --input-file=%t.archive.probe.out
+
+CHECK: Relocatable input routes sections only through Input Sections
+CHECK: Relocatable input probe passed
+#END_TEST

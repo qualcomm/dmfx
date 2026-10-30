@@ -1,0 +1,9 @@
+#---ELFReaderProgramHeaders.test------------------ ELF Reader Program Headers --------------------#
+#BEGIN_COMMENT
+# Verifies PT_LOAD program header type, offsets, addresses, sizes, flags, and alignment.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_reader_fixture.py %t.fixture.elf
+RUN: %dmfx_query --elf %t.fixture.elf > %t.query.txt
+RUN: %python %testutils/check_elf_reader_output.py program-headers %t.query.txt
+#END_TEST

@@ -1,0 +1,15 @@
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create edges %t.map.bin
+RUN: mkdir -p %t.serial %t.parallel
+RUN: cd %t.serial && env DMFX_DASHBOARD_THREADS=1 %dmfx --dashboard --map-file %t.map.bin
+RUN: %objroot/test/html-dashboard-data-probe --map-file %t.map.bin > %t.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.serial/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard %t.reference.json
+RUN: cd %t.parallel && env DMFX_DASHBOARD_THREADS=4 %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_parallel.py %t.serial/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard %t.parallel/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard
+RUN: cd %t.parallel && env DMFX_DASHBOARD_THREADS=2 %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_parallel.py %t.serial/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard %t.parallel/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard
+RUN: cd %t.parallel && env DMFX_DASHBOARD_THREADS=999999 %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_parallel.py %t.serial/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard %t.parallel/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard
+RUN: cd %t.parallel && env DMFX_DASHBOARD_THREADS=invalid %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_parallel.py %t.serial/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard %t.parallel/dmfx_HTMLDashboardParallel.test.tmp.map.bin_dashboard
+#END_TEST

@@ -1,0 +1,16 @@
+#UNSUPPORTED: windows
+RUN: %objroot/test/dmfx-shutdown-probe | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --open-secondary-view | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --expect-failure --text-map %t.missing.map.txt | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --delete-on-close | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --delete-on-close --open-secondary-view | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --explicit-quit | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --repeat | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --input-analysis | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --expect-no-event-loop --input-analysis --dump-input-analysis-tree | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --expect-failure --unknown-option | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --expect-failure --plugin-view --plugin-path %t.missing-plugin | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --plugin-view --plugin-path %objroot/test/%my_api_test_plugin | %filecheck %s
+RUN: %objroot/test/dmfx-shutdown-probe --delete-on-close --plugin-view --plugin-path %objroot/test/%my_api_test_plugin | %filecheck %s
+
+CHECK: Application shutdown probe passed

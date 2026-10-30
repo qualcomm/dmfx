@@ -1,0 +1,13 @@
+#UNSUPPORTED: windows
+#---ToolDiagnostics.test-------- Structured Tool Diagnostics ------------#
+#BEGIN_COMMENT
+# Verifies the standalone command-line tools emit structured DMFX logger
+# diagnostics instead of raw error strings.
+#END_COMMENT
+#START_TEST
+RUN: ! %dmfx_query --map-file > %t.query-missing.out 2> %t.query-missing.err
+RUN: %python %testutils/check_contains.py %t.query-missing.err "DMFX[CommandLineMissingValue] Missing value for command-line option. | option=--map-file"
+
+RUN: ! %text2binarymap --text-map %t.missing.map > %t.convert-missing.out 2> %t.convert-missing.err
+RUN: %python %testutils/check_contains.py %t.convert-missing.err "DMFX[MapConversionFailed] Failed to convert map. | option=--text-map | path=%t.missing.map | reason=unable to open text map: %t.missing.map"
+#END_TEST

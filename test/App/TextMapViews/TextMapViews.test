@@ -1,0 +1,19 @@
+#---TextMapViews.test--- DMFX views with --text-map ----------------#
+#BEGIN_COMMENT
+# Verifies DMFX app view-related flows with text map input:
+# 1) help includes --text-map, 2) Input Analysis view can be exercised via
+#    the dump tree test hook, and 3) conflicting map options are rejected.
+#END_COMMENT
+#START_TEST
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --help > %t.dmfx.help
+RUN: %python %testutils/check_contains.py %t.dmfx.help "--text-map <path>"
+RUN: printf '# Linker from Test Version 1.0\n# Linker based on LLVM version: 1.0\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.map
+RUN: %text2binarymap --text-map %t.map > %t.tool.out 2> %t.tool.err
+RUN: test -f %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --text-map %t.map --input-analysis --dump-input-analysis-tree > %t.dmfx.tree.out 2> %t.dmfx.tree.err
+RUN: %python %testutils/check_contains.py %t.dmfx.tree.out "libsample.a"
+RUN: %python %testutils/check_contains.py %t.dmfx.tree.out "  member.o"
+RUN: %python %testutils/check_contains.py %t.dmfx.tree.err "Info: Complete Segment records are unavailable in the text map; segments were left empty"
+RUN: ! QT_QPA_PLATFORM=offscreen %dmfx --map-file %t.map.bin --text-map %t.map > %t.dmfx.conflict.out 2> %t.dmfx.conflict.err
+RUN: %python %testutils/check_contains.py %t.dmfx.conflict.err "--map-file, --text-map, --gnu-map, and --archive are mutually exclusive."
+#END_TEST

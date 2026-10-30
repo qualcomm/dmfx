@@ -1,0 +1,19 @@
+#---PluginSmoke.test------------------ SharedLibrary --------------------#
+#BEGIN_COMMENT
+# Verifies DMFX plugin artifacts and exported plugin entry points.
+#END_COMMENT
+#START_TEST
+RUN: test -f %dmfx_plugin
+RUN: test -f %dmfx_python_module
+RUN: %plugin_symbols %dmfx_plugin > %t.nm
+RUN: %filecheck %s --check-prefix=NM < %t.nm
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py --help > %t.pyout
+RUN: %filecheck %s --check-prefix=PYCLI < %t.pyout
+
+NM-DAG: {{[[:space:]]getPlugin$}}
+NM-DAG: {{[[:space:]]getPluginAPIVersion$}}
+
+PYCLI: usage: dmfx.py
+PYCLI: Print DMFX binary map and ELF structs exposed by DMFXPy.
+#END_TEST
+

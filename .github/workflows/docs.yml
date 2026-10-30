@@ -1,0 +1,101 @@
+name: Generate and Deploy Docs
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dmfx-docs-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Generate DMFX documentation
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:24.04
+    defaults:
+      run:
+        shell: bash --noprofile --norc -Eeuxo pipefail {0}
+    timeout-minutes: 30
+    env:
+      BUILD_DIR: ${{ github.workspace }}/docs-build
+      LOG_DIR: ${{ github.workspace }}/docs-logs
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Install documentation system dependencies
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+            ca-certificates \
+            cmake \
+            git \
+            ninja-build
+
+      - name: Checkout DMFX main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        id: setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+
+      - name: Install documentation Python dependencies
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          "$PYTHON_EXECUTABLE" -m pip install -r dmfx_app/docs/requirements.txt
+
+      - name: Configure DMFX documentation
+        run: |
+          mkdir -p "$LOG_DIR"
+          cmake -S "$GITHUB_WORKSPACE/dmfx_app/docs" -B "$BUILD_DIR" -G Ninja \
+            '-DDMFX_DOCS_SPHINX_OPTIONS=-W;--keep-going' \
+            2>&1 | tee "$LOG_DIR/configure.log"
+
+      - name: Build DMFX documentation
+        run: |
+          cmake --build "$BUILD_DIR" --target dmfx-docs --verbose \
+            2>&1 | tee "$LOG_DIR/build.log"
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+
+      - name: Upload documentation site
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: ${{ env.BUILD_DIR }}/html
+
+      - name: Upload documentation build logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dmfx-docs-logs
+          path: ${{ env.LOG_DIR }}
+          if-no-files-found: warn
+
+  deploy:
+    name: Deploy DMFX documentation
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

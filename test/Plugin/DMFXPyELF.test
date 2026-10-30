@@ -1,0 +1,17 @@
+#---DMFXPyELF.test------------- DMFXPy ELF Reader -------------------#
+#BEGIN_COMMENT
+# Verifies DMFXPy exposes the ELF readers and the Python CLI accepts --elf.
+#END_COMMENT
+# UNSUPPORTED: windows
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py --elf %dmfx --summary-only > %t.out
+RUN: %filecheck %s < %t.out
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py --elf %dmfx --summary-only -o %t.file.out
+RUN: %filecheck %s --check-prefix=FILE < %t.file.out
+
+CHECK: ELFOutputSection count: {{[1-9][0-9]*}}
+CHECK: ELFSymbol count: {{[1-9][0-9]*}}
+CHECK: ELFProgramHeader count: {{[1-9][0-9]*}}
+
+FILE: ELFOutputSection count: {{[1-9][0-9]*}}
+#END_TEST

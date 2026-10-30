@@ -1,0 +1,15 @@
+#---DMFXCompleteRecords.test--- Complete Binary Map Records ---------#
+#BEGIN_COMMENT
+# Verifies every recorded binary-map field survives DMFXPy serialization,
+# the Python per-struct APIs, the Python reporting CLI, and dmfx-query.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.complete.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py check-python-api %t.complete.map.bin
+RUN: %dmfx_query --map-file %t.complete.map.bin > %t.query.txt
+RUN: %python %testutils/check_dmfx_complete.py check-dmfx-query %t.query.txt
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py --map-file %t.complete.map.bin --max-items 100 > %t.dmfxpy.txt
+RUN: %python %testutils/check_dmfx_complete.py check-dmfx-py %t.dmfxpy.txt
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py %t.complete.map.bin --summary-only -o %t.dmfxpy-summary.txt
+RUN: %python %testutils/check_contains.py %t.dmfxpy-summary.txt "OutputSection count: 7"
+#END_TEST

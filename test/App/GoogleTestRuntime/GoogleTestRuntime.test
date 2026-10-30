@@ -1,0 +1,17 @@
+#START_TEST
+RUN: %objroot/test/text-map-to-binary-converter-test --gtest_list_tests > %t.list
+RUN: %python %testutils/check_contains.py %t.list "TextMapConverter."
+RUN: %python %testutils/check_contains.py %t.list "RecordedFieldsAndCustomOutput"
+RUN: %python %testutils/check_contains.py %t.list "HexagonReproducer"
+RUN: %objroot/test/text-map-to-binary-converter-test --gtest_filter=TextMapConverter.HexagonReproducer --gtest_repeat=2 > %t.repeat
+RUN: %filecheck %s --check-prefix=REPEAT < %t.repeat
+RUN: %objroot/test/maptableview-columns-probe --gtest_filter=MapTableViewColumns.HeaderSorting > %t.gui
+RUN: %python %testutils/check_contains.py %t.gui "MapTableView header sorting probe passed"
+RUN: %objroot/test/maptableview-columns-probe --gtest_shuffle --gtest_repeat=2 > %t.shuffle
+RUN: %filecheck %s --check-prefix=SHUFFLE < %t.shuffle
+RUN: ! %objroot/test/archive-reader-test %t.missing.a > %t.failure 2>&1
+RUN: %python %testutils/check_contains.py %t.failure "readArchive"
+RUN: %python %testutils/check_contains.py %t.failure "FAILED"
+REPEAT-COUNT-2: [ RUN      ] TextMapConverter.HexagonReproducer
+SHUFFLE-COUNT-2: [  PASSED  ] 3 tests.
+#END_TEST

@@ -1,0 +1,261 @@
+name: Build Qt Libraries for Windows
+
+on:
+  workflow_call:
+    inputs:
+      qt_ref:
+        description: Qt release tag or revision
+        required: false
+        default: v6.10.2
+        type: string
+    outputs:
+      artifact_name:
+        description: Uploaded Qt artifact
+        value: ${{ jobs.build.outputs.artifact_name }}
+  workflow_dispatch:
+    inputs:
+      qt_ref:
+        description: Qt release tag or revision
+        required: false
+        default: v6.10.2
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows x86_64 Qt (MSVC 2022)
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    timeout-minutes: 360
+    outputs:
+      artifact_name: qt6-windows-msvc2022-x86_64
+    env:
+      QT_REF: ${{ inputs.qt_ref || 'v6.10.2' }}
+      QT_SOURCE_DIR: ${{ github.workspace }}/qt
+      QT_BUILD_DIR: ${{ github.workspace }}/qt-build
+      QT_INSTALL_DIR: ${{ github.workspace }}/qt-install
+      LOG_DIR: ${{ github.workspace }}/qt-windows-logs
+      BUILD_JOBS: '8'
+
+    steps:
+      - name: Install Qt build dependencies
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path $env:LOG_DIR | Out-Null
+          choco install cmake ninja git python3 strawberryperl 7zip --yes --no-progress --limit-output 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/dependencies.log"
+          if ($LASTEXITCODE -ne 0) { throw "choco install failed with exit code $LASTEXITCODE" }
+          $installedPaths = @(
+            'C:\Strawberry\perl\bin'
+            'C:\Strawberry\c\bin'
+            [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';'
+            [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+          ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique
+          $env:PATH = ($installedPaths -join ';') + ';' + $env:PATH
+          $installedPaths | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          foreach ($tool in @('cmake', 'ninja', 'git', 'perl', 'python', '7z')) {
+            Get-Command $tool -ErrorAction Stop | Select-Object Name, Source
+          }
+
+      - name: Initialize MSVC x64 environment
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $visualStudio = & $vswhere -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $visualStudio) {
+            throw 'Visual Studio 2022 with the x64 C++ toolchain is required.'
+          }
+          $devCommand = Join-Path $visualStudio 'Common7/Tools/VsDevCmd.bat'
+          $environment = & $env:ComSpec /s /c "call `"$devCommand`" -no_logo -arch=x64 -host_arch=x64 && set"
+          if ($LASTEXITCODE -ne 0) { throw "VsDevCmd.bat failed with exit code $LASTEXITCODE" }
+          $existingPaths = $env:PATH -split ';'
+          foreach ($entry in $environment) {
+            if ($entry -match '^PATH=(.*)$') {
+              # Append only the new directories VsDevCmd introduces via GITHUB_PATH (additive),
+              # instead of overwriting PATH via GITHUB_ENV, so the cmake/ninja/git directories
+              # added in the previous step are never dropped.
+              $Matches[1] -split ';' |
+                Where-Object { $_ -and ($_ -notin $existingPaths) } |
+                Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            } elseif ($entry -match '^(INCLUDE|LIB|LIBPATH|VSINSTALLDIR|VCINSTALLDIR|VCToolsInstallDir|VCToolsRedistDir|WindowsSdkDir|WindowsSDKVersion|WindowsSdkBinPath|WindowsSdkVerBinPath|UniversalCRTSdkDir|UCRTVersion)=(.*)$') {
+              "$($Matches[1])=$($Matches[2])" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            }
+          }
+          Get-Command cmake -ErrorAction Stop | Select-Object Name, Source
+
+      - name: Report Qt build environment
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path $env:LOG_DIR | Out-Null
+          Write-Output '::group::Qt build environment'
+          Write-Output "Requested Qt ref: $env:QT_REF"
+          Write-Output "Source/build/install: $env:QT_SOURCE_DIR / $env:QT_BUILD_DIR / $env:QT_INSTALL_DIR"
+          Write-Output "Building qtbase, qtcharts, qt5compat with MSVC x64; jobs=$env:BUILD_JOBS"
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, TotalVisibleMemorySize
+          Get-PSDrive -PSProvider FileSystem
+          foreach ($tool in @('cl', 'cmake', 'ninja', 'git', 'perl', 'python', '7z')) {
+            Get-Command $tool -ErrorAction Stop | Select-Object Name, Source
+          }
+          cmake --version
+          ninja --version
+          perl --version
+          Write-Output '::endgroup::'
+
+      - name: Checkout Qt
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          git config --global core.longpaths true
+          git config --global url.https://github.com/qt/.insteadOf https://code.qt.io/qt/
+          git config --global --add url.https://github.com/qt/.insteadOf git://code.qt.io/qt/
+          git init "$env:QT_SOURCE_DIR"
+          git -C "$env:QT_SOURCE_DIR" remote add origin https://github.com/qt/qt5.git
+          git -C "$env:QT_SOURCE_DIR" fetch --depth 1 origin "$env:QT_REF"
+          git -C "$env:QT_SOURCE_DIR" checkout --detach FETCH_HEAD
+          Set-Location $env:QT_SOURCE_DIR
+          & ./init-repository.bat --module-subset=qtbase,qtcharts,qt5compat --no-resolve-deps --verbose 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/checkout.log"
+          if ($LASTEXITCODE -ne 0) { throw "init-repository.bat failed with exit code $LASTEXITCODE" }
+          & {
+            git log -1 '--format=Qt superproject: %H (%cs) %s'
+            git submodule status
+            Write-Output "MSVC tools: $env:VCToolsInstallDir"
+            Write-Output "Windows SDK: $env:WindowsSDKVersion"
+            cmake --version
+            ninja --version
+          } 2>&1 | Tee-Object -FilePath "$env:LOG_DIR/source-versions.log"
+
+      - name: Configure Qt
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path $env:QT_BUILD_DIR | Out-Null
+          Set-Location $env:QT_BUILD_DIR
+          $configureArguments = @(
+            '-prefix', $env:QT_INSTALL_DIR,
+            '-release',
+            '-shared',
+            '-opensource',
+            '-confirm-license',
+            '-nomake', 'examples',
+            '-nomake', 'tests',
+            '-opengl', 'desktop',
+            '--',
+            '-DCMAKE_C_COMPILER=cl',
+            '-DCMAKE_CXX_COMPILER=cl',
+            '-DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE',
+            '-G', 'Ninja'
+          )
+          & "$env:QT_SOURCE_DIR/configure.bat" @configureArguments 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/configure.log"
+          if ($LASTEXITCODE -ne 0) { throw "configure.bat failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path -Path "$env:QT_BUILD_DIR/CMakeCache.txt" -PathType Leaf)) {
+            throw "Qt configure did not produce CMakeCache.txt in $env:QT_BUILD_DIR"
+          }
+
+      - name: Build Qt
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --build "$env:QT_BUILD_DIR" --parallel "$env:BUILD_JOBS" --verbose 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/build.log"
+          if ($LASTEXITCODE -ne 0) { throw "cmake --build failed with exit code $LASTEXITCODE" }
+
+      - name: Install Qt
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --install "$env:QT_BUILD_DIR" --verbose 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/install.log"
+          if ($LASTEXITCODE -ne 0) { throw "cmake --install failed with exit code $LASTEXITCODE" }
+          foreach ($requiredPath in @(
+            'lib/cmake/Qt6/Qt6Config.cmake',
+            'lib/cmake/Qt6Charts/Qt6ChartsConfig.cmake',
+            'lib/cmake/Qt6Core5Compat/Qt6Core5CompatConfig.cmake',
+            'lib/cmake/Qt6OpenGLWidgets/Qt6OpenGLWidgetsConfig.cmake',
+            'plugins/platforms/qoffscreen.dll',
+            'plugins/platforms/qwindows.dll',
+            'bin/Qt6Core.dll',
+            'bin/windeployqt.exe'
+          )) {
+            if (-not (Test-Path -Path "$env:QT_INSTALL_DIR/$requiredPath" -PathType Leaf)) {
+              throw "Qt installation is missing $requiredPath"
+            }
+          }
+          Copy-Item "$env:LOG_DIR/source-versions.log" "$env:QT_INSTALL_DIR/BUILD-METADATA.txt"
+
+      - name: Validate installed Qt SDK and platform plugins
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $smokeSource = Join-Path $env:RUNNER_TEMP 'qt-smoke-source'
+          $smokeBuild = Join-Path $env:RUNNER_TEMP 'qt-smoke-build'
+          New-Item -ItemType Directory -Force -Path $smokeSource | Out-Null
+          @'
+          cmake_minimum_required(VERSION 3.21)
+          project(QtSmoke LANGUAGES CXX)
+          find_package(Qt6 REQUIRED COMPONENTS Widgets Charts Core5Compat OpenGLWidgets)
+          add_executable(qt-smoke main.cpp)
+          target_compile_features(qt-smoke PRIVATE cxx_std_17)
+          target_link_libraries(qt-smoke PRIVATE Qt6::Widgets Qt6::Charts Qt6::Core5Compat Qt6::OpenGLWidgets)
+          '@ | Set-Content "$smokeSource/CMakeLists.txt"
+          @'
+          #include <QApplication>
+          #include <QChart>
+          #include <QOpenGLWidget>
+          #include <QTextCodec>
+          int main(int argument_count, char **argument_values)
+          {
+              QApplication application(argument_count, argument_values);
+              QChart chart;
+              QOpenGLWidget widget;
+              return QTextCodec::codecForName("UTF-8") ? 0 : 1;
+          }
+          '@ | Set-Content "$smokeSource/main.cpp"
+          cmake -S "$smokeSource" -B "$smokeBuild" -G Ninja "-DCMAKE_PREFIX_PATH=$env:QT_INSTALL_DIR" -DCMAKE_BUILD_TYPE=Release 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/smoke-configure.log"
+          if ($LASTEXITCODE -ne 0) { throw "Smoke test configure failed with exit code $LASTEXITCODE" }
+          cmake --build "$smokeBuild" --parallel "$env:BUILD_JOBS" --verbose 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/smoke-build.log"
+          if ($LASTEXITCODE -ne 0) { throw "Smoke test build failed with exit code $LASTEXITCODE" }
+          $env:PATH = "$env:QT_INSTALL_DIR/bin;$env:PATH"
+          $env:QT_PLUGIN_PATH = "$env:QT_INSTALL_DIR/plugins"
+          foreach ($platform in @('offscreen', 'windows')) {
+            $env:QT_QPA_PLATFORM = $platform
+            & "$smokeBuild/qt-smoke.exe" 2>&1 | Tee-Object -FilePath "$env:LOG_DIR/smoke-$platform.log"
+            if ($LASTEXITCODE -ne 0) { throw "Smoke test executable failed on platform '$platform' with exit code $LASTEXITCODE" }
+          }
+
+      - name: Package Qt
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-Location $env:GITHUB_WORKSPACE
+          $archive = 'qt6-windows-msvc2022-x86_64.zip'
+          7z a -tzip "$archive" qt-install -mx=5
+          $checksum = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$checksum  $archive" | Set-Content -Path "$archive.sha256" -Encoding ascii
+          Get-Item $archive | Select-Object Name, Length
+
+      - name: Upload Qt artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qt6-windows-msvc2022-x86_64
+          path: |
+            qt6-windows-msvc2022-x86_64.zip
+            qt6-windows-msvc2022-x86_64.zip.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Summarize Qt build
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          @(
+            '## Windows Qt library build',
+            "- Job result: $env:JOB_STATUS",
+            "- Qt ref: $env:QT_REF",
+            '- Compiler: MSVC 2022 x64; configuration: shared release',
+            '- Modules: qtbase, qtcharts, qt5compat; plugins: offscreen, Windows',
+            '- Artifact: qt6-windows-msvc2022-x86_64; diagnostics: qt-windows-build-logs'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append

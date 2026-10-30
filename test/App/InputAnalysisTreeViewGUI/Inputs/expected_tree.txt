@@ -1,0 +1,7 @@
+archive_x
+  member_x.o
+archive_y
+  sub
+    member_y1.o
+    member_y2.o
+root_obj.o

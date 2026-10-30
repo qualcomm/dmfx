@@ -1,0 +1,38 @@
+#---HTMLDashboard.test------------ HTML Dashboard Export ---------------#
+#BEGIN_COMMENT
+# Verifies headless HTML dashboard generation from binary maps, text maps,
+# GNU maps, relocatable ELF objects, and static archives, including repeated
+# exports, command-line help, and incompatible option handling.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard.py create %t.map.bin
+RUN: mkdir -p %t.work
+RUN: cd %t.work && QT_QPA_PLATFORM=invalid %dmfx --dashboard --map-file %t.map.bin > %t.out
+RUN: %python -B %testutils/check_html_dashboard.py check %t.work/dmfx_HTMLDashboard.test.tmp.map.bin_dashboard
+RUN: cd %t.work && %dmfx --dashboard --input-analysis --map-file %t.map.bin > %t.repeat.out
+RUN: %python -B %testutils/check_html_dashboard.py check %t.work/dmfx_HTMLDashboard.test.tmp.map.bin_dashboard
+RUN: %dmfx --dashboard --help > %t.help
+RUN: %python %testutils/check_contains.py %t.help "--dashboard"
+RUN: ! %dmfx --dashboard --emit-html > %t.legacy.out 2> %t.legacy.err
+RUN: %python %testutils/check_contains.py %t.legacy.err "Unknown option 'emit-html'"
+RUN: ! %dmfx --dashboard > %t.missing.out 2> %t.missing.err
+RUN: %python %testutils/check_contains.py %t.missing.err "--dashboard requires"
+RUN: ! %dmfx --dashboard --map-file %t.map.bin --diff --map-file-old %t.map.bin --map-file-new %t.map.bin > %t.diff.out 2> %t.diff.err
+RUN: %python %testutils/check_contains.py %t.diff.err "not diff or plugin modes"
+RUN: ! %dmfx --dashboard --map-file %t.map.bin --input-analysis --dump-input-analysis-tree > %t.tree.out 2> %t.tree.err
+RUN: %python %testutils/check_contains.py %t.tree.err "cannot be combined"
+RUN: printf '# Linker from Test Version 1.0\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tsample.o\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.map
+RUN: cd %t.work && %dmfx --dashboard --text-map %t.map > %t.text.out
+RUN: test -f %t.work/dmfx_HTMLDashboard.test.tmp.map_dashboard/index.html
+RUN: %python %testutils/check_contains.py %t.work/dmfx_HTMLDashboard.test.tmp.map_dashboard/symbols.html "function_one"
+RUN: printf 'GNU ld (GNU Binutils) 2.42\nLinker script and memory map\n\nLOAD libsample.a(member.o)\n\n.text 0x1000 0x10\n .text.part 0x1000 0x10 libsample.a(member.o)\n                0x1000                function_one\n' > %t.gnu.map
+RUN: cd %t.work && %dmfx --dashboard --gnu-map %t.gnu.map > %t.gnu.out
+RUN: test -f %t.work/dmfx_HTMLDashboard.test.tmp.gnu.map_dashboard/index.html
+RUN: %clang %clangOpts -c %srcroot/test/App/RelocatableInputs/Inputs/relocatable_input.c -o %t.o
+RUN: cd %t.work && %dmfx --dashboard --elf %t.o > %t.elf.out
+RUN: test -f %t.work/dmfx_HTMLDashboard.test.tmp.o_dashboard/input-sections.html
+RUN: %python %testutils/check_contains.py %t.work/dmfx_HTMLDashboard.test.tmp.o_dashboard/symbols.html "relocatable_function"
+RUN: %ar rcs %t.a %t.o
+RUN: cd %t.work && %dmfx --dashboard --archive %t.a > %t.archive.out
+RUN: test -f %t.work/dmfx_HTMLDashboard.test.tmp.a_dashboard/input-analysis.html
+#END_TEST

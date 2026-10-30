@@ -1,0 +1,9 @@
+#---ELFReaderSymbols.test------------------ ELF Reader Symbols --------------------#
+#BEGIN_COMMENT
+# Verifies symbol names, indexes, bindings, types, sizes, values, and section links.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_reader_fixture.py %t.fixture.elf
+RUN: %dmfx_query --elf %t.fixture.elf > %t.query.txt
+RUN: %python %testutils/check_elf_reader_output.py symbols %t.query.txt
+#END_TEST

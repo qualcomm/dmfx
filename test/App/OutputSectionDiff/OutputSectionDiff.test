@@ -1,0 +1,2 @@
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/create_output_section_diff_fixture.py %t.old.map.bin %t.new.map.bin
+RUN: %objroot/test/output-section-diff-probe %t.old.map.bin %t.new.map.bin

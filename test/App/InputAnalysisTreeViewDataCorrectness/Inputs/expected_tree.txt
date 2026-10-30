@@ -1,0 +1,4 @@
+archive_a
+  member_one.o
+  member_two.o
+standalone.o

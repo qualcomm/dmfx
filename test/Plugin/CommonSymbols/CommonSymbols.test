@@ -1,0 +1,17 @@
+#---CommonSymbols.test------------- Common Symbol Records ----------------#
+#BEGIN_COMMENT
+# Verifies DMFXPlugin records selected common symbols in the binary map.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -fcommon -c %p/Inputs/1.c -o %t.1.o
+RUN: %clang -fcommon -c %p/Inputs/2.c -o %t.2.o
+RUN: %clang -fcommon -c %p/Inputs/3.c -o %t.3.o
+RUN: %clang -fcommon -c %p/Inputs/4.c -o %t.4.o
+RUN: %link %t.1.o %t.2.o %t.3.o %t.4.o -L%dmfx_plugin_dir --plugin-config %srcroot/test/Plugin/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_common_symbols.py %t.out.map.bin
+RUN: %dmfx_query --map-file %t.out.map.bin --summary-only > %t.query.txt
+RUN: %filecheck %s --check-prefix=QUERY < %t.query.txt
+
+QUERY: common_symbol_count
+#END_TEST

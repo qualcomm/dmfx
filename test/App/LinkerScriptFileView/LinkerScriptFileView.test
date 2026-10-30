@@ -1,0 +1,19 @@
+#---LinkerScriptFileView.test--- Linker Script File view ------------------#
+#BEGIN_COMMENT
+# Verifies that the Summary toolbar opens the Linker Script File view, that
+# linker script paths are rendered as a hierarchy, and that selecting root and
+# included scripts displays the exact Bitsery-recorded source contents in a
+# read-only editor. It also verifies that the action is no longer present on
+# the Output Sections toolbar. Directory clicks must not replace the selected file.
+# The linker scripts are the include fixture used by the ELD include-indentation
+# test: script.t includes a.t and f.t, and a.t includes b.t and e.t.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/../../Plugin/DMFXLinkerScriptFiles/Inputs/1.c -o %t.o
+RUN: %link %t.o -L%p/../../Plugin/DMFXLinkerScriptFiles/Inputs -T %p/../../Plugin/DMFXLinkerScriptFiles/Inputs/script.t -L%dmfx_plugin_dir --plugin-config %p/../../Plugin/DMFXLinkerScriptFiles/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: test -f %t.out.map.bin
+RUN: %objroot/test/linker-script-file-view-probe %t.out.map.bin | %filecheck %s
+CHECK: Linker script tree and file contents verified
+CHECK: Linker Script File view probe passed
+#END_TEST

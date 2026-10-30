@@ -1,0 +1,11 @@
+#---MapDataCxxApi.test----------- MapData C++ APIs ---------------------#
+#BEGIN_COMMENT
+# Verifies direct C++ MapConfig, MapOptions, MapData accessors, classifiers,
+# lookup helpers, aggregate totals, symbol filters, and symbol diff APIs.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.old.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.new.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py mutate-mapdate %t.new.map.bin
+RUN: %objroot/test/mapdata-api-probe %t.old.map.bin %t.new.map.bin
+#END_TEST

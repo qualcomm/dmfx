@@ -1,0 +1,9 @@
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/gui-optimizations-probe %t.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/make_gui_performance_fixture.py %t.large.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/gui-optimizations-probe %t.large.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/gui-performance-probe %t.large.map.bin | %filecheck %s
+RUN: %clang %clangOpts -c %srcroot/test/App/RelocatableInputs/Inputs/relocatable_input.c -o %t.o
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/gui-optimizations-probe --gtest_filter=GUIOptimizations.ScopedOutputSymbolsPreserveRowsAndNavigation %t.o
+
+CHECK: GUI performance probe passed

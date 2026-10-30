@@ -1,0 +1,25 @@
+#---SymbolsView.test------------------ Symbols View --------------------#
+#BEGIN_COMMENT
+# Verifies the Summary toolbar Symbols action opens the Symbols window and
+# renders map symbols pre-sorted by size descending.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/symbols-view-probe %t.map.bin 5 func_main 16 0x1004 FUNC .text.hot complete.o archive/libcomplete.a > %t.map.out
+RUN: %filecheck %s --check-prefix=MAP --input-file=%t.map.out
+RUN: %python %testutils/make_elf_reader_fixture.py %t.fixture.elf
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/symbols-view-probe %t.fixture.elf 5 bss_buffer 32 0x404000 Object .bss "" "" > %t.elf.out
+RUN: %filecheck %s --check-prefix=ELF --input-file=%t.elf.out
+
+MAP: Summary Symbols toolbar action found
+MAP: Symbol row count: 5
+MAP: Symbol rows:
+MAP-NEXT: func_main|16|0x1004|FUNC|Global|.text.hot|.text.input|complete.o|archive/libcomplete.a
+MAP: Symbols view probe passed
+
+ELF: Summary Symbols toolbar action found
+ELF: Symbol row count: 5
+ELF: Symbol rows:
+ELF-NEXT: bss_buffer|32|0x404000|Object|Global|.bss|||
+ELF: Symbols view probe passed
+#END_TEST

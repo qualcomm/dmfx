@@ -1,0 +1,15 @@
+#UNSUPPORTED: windows
+#---MapTableViewColumns.test------ Closable and Sortable Table Columns -------#
+#BEGIN_COMMENT
+# Verifies that table columns can be hidden and restored while preserving their
+# logical index and label for the toolbar's hidden-columns menu, and that
+# clicking a header sorts the column in alternating directions.
+#END_COMMENT
+#START_TEST
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/maptableview-columns-probe > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: MapTableView closable columns probe passed
+CHECK: MapTableView header sorting probe passed
+CHECK: Toolbar column restore menu probe passed
+#END_TEST

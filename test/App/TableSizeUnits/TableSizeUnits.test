@@ -1,0 +1,10 @@
+#---TableSizeUnits.test--------- Table Size Header Units ---------------#
+#BEGIN_COMMENT
+# Verifies dynamic size units and exact-byte tooltips in Diff tables.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/table-size-units-probe %t.map.bin | %filecheck %s
+
+CHECK: Table size units probe passed
+#END_TEST

@@ -1,0 +1,22 @@
+#---LoadingSpinner.test----------- View Loading Spinner ------------------#
+#BEGIN_COMMENT
+# Verifies DMFX shows and clears the loading overlay while launching views.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/loading-spinner-probe %t.map.bin > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Summary overlay object=DMFXLoadingOverlay
+CHECK: Summary overlay show_count={{[1-9][0-9]*}}
+CHECK: Summary overlay hide_count={{[1-9][0-9]*}}
+CHECK: Summary overlay visible=0
+CHECK: OutputSections overlay object=DMFXLoadingOverlay
+CHECK: OutputSections overlay show_count={{[1-9][0-9]*}}
+CHECK: OutputSections overlay hide_count={{[1-9][0-9]*}}
+CHECK: OutputSections overlay visible=0
+CHECK-NOT: [Idle]
+CHECK: Summary title: {{.*}}
+CHECK: OutputSections title: {{.*}}
+CHECK: Loading spinner probe passed
+#END_TEST

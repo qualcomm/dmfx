@@ -1,0 +1,28 @@
+#REQUIRES: html-dashboard-browser
+#---HTMLDashboardBrowser.test----- HTML Dashboard Browser Behavior -----#
+#BEGIN_COMMENT
+# Verifies generated HTML dashboards in a browser using edge-case and unit
+# scaling fixtures to exercise interactive dashboard behavior, including
+# CDN library loading, gridlines, exact tooltips, and zero/empty chart fallbacks.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create edges %t.map.bin
+RUN: mkdir -p %t.work
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_browser.py --browser %html_dashboard_browser %t.work/dmfx_HTMLDashboardBrowser.test.tmp.map.bin_dashboard %t.work
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/create_memory_report_fixture.py %t.memory.map.bin
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.memory.map.bin
+RUN: %python -B %testutils/check_html_dashboard_browser.py --memory-only --browser %html_dashboard_browser %t.work/dmfx_HTMLDashboardBrowser.test.tmp.memory.map.bin_dashboard %t.work
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/test/App/InputAnalysisTreeView/Inputs/create_multi_directory_fixture.py %t.relative.map.bin --relative-paths
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.relative.map.bin
+RUN: %python -B %testutils/check_html_dashboard_browser.py --browser %html_dashboard_browser %t.work/dmfx_HTMLDashboardBrowser.test.tmp.relative.map.bin_dashboard %t.work
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create units %t.map.bin
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_browser.py --browser %html_dashboard_browser %t.work/dmfx_HTMLDashboardBrowser.test.tmp.map.bin_dashboard %t.work
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create zero %t.map.bin
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_browser.py --browser %html_dashboard_browser %t.work/dmfx_HTMLDashboardBrowser.test.tmp.map.bin_dashboard %t.work
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create empty %t.map.bin
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_browser.py --browser %html_dashboard_browser %t.work/dmfx_HTMLDashboardBrowser.test.tmp.map.bin_dashboard %t.work
+#END_TEST

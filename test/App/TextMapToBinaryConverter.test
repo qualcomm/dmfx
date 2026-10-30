@@ -1,0 +1,39 @@
+#---TextMapToBinaryConverter.test--- ELD text map conversion ---------#
+#BEGIN_COMMENT
+# Generates an ELD-format text map, converts it to the shared Bitsery schema,
+# and validates every populated/defaulted field in the resulting map.
+#END_COMMENT
+#START_TEST
+RUN: %objroot/test/text-map-to-binary-converter-test
+RUN: %dmfx_query --help | %filecheck %s --check-prefix=HELP
+RUN: %text2binarymap --help | %filecheck %s --check-prefix=TOOL-HELP
+RUN: printf '# Linker from Test Version 1.0\n# Linker based on LLVM version: 1.0\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.map
+RUN: %text2binarymap --text-map %t.map > %t.tool.out 2> %t.tool.err
+RUN: test -f %t.map.bin
+RUN: %filecheck %s --check-prefix=TOOL-OUTPUT < %t.tool.out
+RUN: %text2binarymap --text-map %t.map -o %t.custom.bin > %t.custom.out
+RUN: test -f %t.custom.bin
+RUN: %filecheck %s --check-prefix=TOOL-CUSTOM-OUTPUT < %t.custom.out
+RUN: %filecheck %s --check-prefix=INFO < %t.tool.err
+RUN: %dmfx_query --text-map %t.map --summary-only > %t.out 2> %t.err
+RUN: %filecheck %s --check-prefix=INFO < %t.err
+RUN: %filecheck %s --check-prefix=CONVERTED < %t.out
+RUN: %dmfx_query --map-file %t.map.bin --summary-only | %filecheck %s --check-prefix=BINARY
+
+HELP: --text-map <path>  Convert and inspect an ELD text map.
+TOOL-HELP: Usage: text2binarymap [--text-map <path> | --gnu-map <path>] [-o <path>]
+TOOL-OUTPUT: TextMapToBinaryConverter.test.tmp.map.bin
+TOOL-CUSTOM-OUTPUT: TextMapToBinaryConverter.test.tmp.custom.bin
+#END_TEST
+
+INFO: Info: MapHeader fields unavailable or outside schema limits were left empty:
+INFO: Info: Complete Segment records are unavailable in the text map; segments were left empty
+INFO: Info: CommonSymbol and Trampoline records are unavailable in the text map and were left empty
+
+CONVERTED: text_map_option
+CONVERTED-SAME: TextMapToBinaryConverter.test.tmp.map
+CONVERTED: output_section_count        : 2
+
+BINARY: map_file_option
+BINARY-SAME: TextMapToBinaryConverter.test.tmp.map.bin
+BINARY: output_section_count        : 2

@@ -1,0 +1,470 @@
+name: CI Windows
+
+on:
+  pull_request:
+    paths-ignore:
+      - .github/workflows/buildQt.yml
+      - .github/workflows/buildQtUbuntu24.yml
+      - .github/workflows/ci.yml
+      - .github/workflows/docs.yml
+      - .github/workflows/packageUbuntu24.yml
+      - .github/workflows/sanitize.yml
+  workflow_dispatch:
+    inputs:
+      eld_repository:
+        description: Repository publishing the placeholder eld-win-tools SDK artifact
+        required: false
+        default: qualcomm/eld
+        type: string
+      eld_workflow:
+        description: Workflow publishing the Windows SDK
+        required: false
+        default: windows.yml
+        type: string
+      eld_run_id:
+        description: Optional successful SDK workflow run ID; otherwise use the latest available artifact
+        required: false
+        default: ""
+        type: string
+      qt_run_id:
+        description: Optional successful qt-win.yml run ID; otherwise use the latest available Qt artifact
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test, and install Windows x86_64 DMFX
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BUILD_DIR: ${{ github.workspace }}/build
+      DEPS_DIR: ${{ github.workspace }}/deps
+      INSTALL_DIR: ${{ github.workspace }}/dmfx-install
+      SDK_DIR: ${{ github.workspace }}/deps/eld-win-tools
+      QT_DIR: ${{ github.workspace }}/deps/qt-install
+      LOG_DIR: ${{ github.workspace }}/dmfx-windows-logs
+      DOWNLOAD_DIR: ${{ github.workspace }}/dependency-downloads
+      ELD_REPOSITORY: ${{ inputs.eld_repository || 'qualcomm/eld' }}
+      ELD_WORKFLOW: ${{ inputs.eld_workflow || 'windows.yml' }}
+      ELD_RUN_ID: ${{ inputs.eld_run_id || '' }}
+      QT_RUN_ID: ${{ inputs.qt_run_id || '' }}
+      QT_QPA_PLATFORM: offscreen
+      BUILD_JOBS: "8"
+
+    steps:
+      - name: Checkout DMFX
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Python 3.12 x64
+        id: setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install build and Python dependencies
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path $env:LOG_DIR, $env:DEPS_DIR | Out-Null
+          choco install cmake ninja 7zip --yes --no-progress --limit-output 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/dependencies.log"
+          if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed: $LASTEXITCODE" }
+          $installedPaths = @(
+            "${env:ProgramFiles}/CMake/bin"
+            "${env:ProgramFiles}/7-Zip"
+            "${env:ProgramFiles}/Git/usr/bin"
+            [Environment]::GetEnvironmentVariable("Path", "Machine") -split ";"
+          ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique
+          $env:PATH = ($installedPaths -join ";") + ";" + $env:PATH
+          $installedPaths | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $env:PYTHON_EXECUTABLE -m pip install --upgrade pip
+          & $env:PYTHON_EXECUTABLE -m pip install coverage lit "pybind11>=3.0.3" PyYAML
+          & $env:PYTHON_EXECUTABLE -m pip list | Tee-Object -FilePath "$env:LOG_DIR/python-packages.log"
+          foreach ($tool in @("cmake", "ninja", "git", "7z")) {
+            Get-Command $tool -ErrorAction Stop | Select-Object Name, Source
+          }
+          cmake --version
+          ninja --version
+
+      - name: Install ccache
+        id: install_ccache
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          choco install ccache --yes --no-progress
+          $ccachePath = Join-Path $env:ProgramData 'chocolatey\bin'
+          $ccacheDir = Join-Path $env:GITHUB_WORKSPACE 'ccache'
+          "$ccachePath" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "CCACHE_DIR=$ccacheDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          'CCACHE_COMPILERCHECK=content' | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          & (Join-Path $ccachePath 'ccache.exe') --version
+
+      - name: Restore ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ github.workspace }}/ccache
+          key: windows-ccache-x64-${{ github.run_id }}
+          restore-keys: |
+            windows-ccache-x64-
+
+      - name: Initialize MSVC 2022 x64 environment
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio/Installer/vswhere.exe"
+          $visualStudio = & $vswhere -latest -version "[17.0,18.0)" -products "*" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $visualStudio) { throw "Visual Studio 2022 x64 C++ tools and Windows SDK are required." }
+          $devCommand = Join-Path $visualStudio "Common7/Tools/VsDevCmd.bat"
+          $environment = & $env:ComSpec /s /c "call `"$devCommand`" -no_logo -arch=x64 -host_arch=x64 && set"
+          if ($LASTEXITCODE -ne 0) { throw "VsDevCmd.bat failed: $LASTEXITCODE" }
+          $existingPaths = $env:PATH -split ";"
+          foreach ($entry in $environment) {
+            if ($entry -match "^PATH=(.*)$") {
+              $Matches[1] -split ";" | Where-Object { $_ -and ($_ -notin $existingPaths) } |
+                Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            } elseif ($entry -match "^(INCLUDE|LIB|LIBPATH|VSINSTALLDIR|VCINSTALLDIR|VCToolsInstallDir|VCToolsRedistDir|WindowsSdkDir|WindowsSDKVersion|WindowsSdkBinPath|WindowsSdkVerBinPath|UniversalCRTSdkDir|UCRTVersion)=(.*)$") {
+              "$($Matches[1])=$($Matches[2])" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            }
+          }
+
+      - name: Install LLVM library dependencies and Bitsery headers
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          if (-not $vcpkgRoot) { $vcpkgRoot = "C:/vcpkg" }
+          $vcpkg = Join-Path $vcpkgRoot "vcpkg.exe"
+          if (-not (Test-Path -LiteralPath $vcpkg -PathType Leaf)) { throw "The Windows runner must provide vcpkg." }
+          & $vcpkg install zlib:x64-windows zstd:x64-windows libxml2:x64-windows --disable-metrics 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/vcpkg.log"
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg dependency installation failed: $LASTEXITCODE" }
+          "VCPKG_PREFIX=$vcpkgRoot/installed/x64-windows" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          git clone --depth 1 --branch v5.2.5 https://github.com/fraillt/bitsery.git "$env:RUNNER_TEMP/bitsery"
+          New-Item -ItemType Directory -Force -Path "C:/bitsery" | Out-Null
+          Copy-Item -Recurse -Force "$env:RUNNER_TEMP/bitsery/include" "C:/bitsery/include"
+          if (-not (Test-Path "C:/bitsery/include/bitsery/bitsery.h")) { throw "Bitsery headers are missing." }
+
+      - name: Resolve latest successful Qt and ELD SDK artifacts
+        id: dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $headers = @{
+            Accept = "application/vnd.github+json"
+            Authorization = "Bearer $env:GH_TOKEN"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          foreach ($dependency in @(
+            @{ Repository = "qualcomm/dmfx"; Workflow = "qt-win.yml"; Name = "qt6-windows-msvc2022-x86_64"; RunId = $env:QT_RUN_ID; Prefix = "qt" }
+            @{ Repository = $env:ELD_REPOSITORY; Workflow = $env:ELD_WORKFLOW; Name = "eld-win-tools"; RunId = $env:ELD_RUN_ID; Prefix = "eld" }
+          )) {
+            $repository = $dependency.Repository
+            $requestedRun = ([string]$dependency.RunId).Trim()
+            if ($repository -notmatch "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$") {
+              throw "Expected a dependency repository in owner/name format."
+            }
+            if ($requestedRun -and ($requestedRun -notmatch "^[0-9]+$" -or $requestedRun -match "^0+$")) {
+              throw "Dependency workflow run IDs must be positive integers."
+            }
+            $apiRoot = "https://api.github.com/repos/$repository"
+            $workflowName = [Uri]::EscapeDataString($dependency.Workflow)
+            $workflow = Invoke-RestMethod -Uri "$apiRoot/actions/workflows/$workflowName" -Headers $headers -TimeoutSec 60
+            $repositoryInfo = Invoke-RestMethod -Uri $apiRoot -Headers $headers -TimeoutSec 60
+            $endpoint = if ($requestedRun) { "actions/runs/$requestedRun/artifacts" } else { "actions/artifacts" }
+            $artifactName = [Uri]::EscapeDataString($dependency.Name)
+            $candidates = @()
+            $page = 1
+            do {
+              $response = Invoke-RestMethod -Uri "$apiRoot/${endpoint}?name=$artifactName&per_page=100&page=$page" -Headers $headers -TimeoutSec 60
+              $candidates += @($response.artifacts | Where-Object {
+                $_.name -ceq $dependency.Name -and -not $_.expired -and $_.size_in_bytes -gt 0
+              })
+              $page++
+            } while (@($response.artifacts).Count -eq 100)
+
+            $runs = @{}
+            $selected = $null
+            foreach ($artifact in ($candidates | Sort-Object -Property created_at, id -Descending)) {
+              $runId = if ($requestedRun) { $requestedRun } else { [string]$artifact.workflow_run.id }
+              if (-not $runs.ContainsKey($runId)) {
+                $runs[$runId] = Invoke-RestMethod -Uri "$apiRoot/actions/runs/$runId" -Headers $headers -TimeoutSec 60
+              }
+              $run = $runs[$runId]
+              if (
+                $run.workflow_id -eq $workflow.id -and
+                $run.status -eq "completed" -and $run.conclusion -eq "success" -and
+                $run.event -in @("push", "schedule", "workflow_dispatch") -and
+                ($requestedRun -or $run.head_branch -ceq $repositoryInfo.default_branch)
+              ) {
+                $selected = @{ repository = $repository; artifact = $artifact; run = $run }
+                break
+              }
+            }
+            if (-not $selected) {
+              throw "No non-expired $($dependency.Name) from a successful $repository/$($dependency.Workflow) run. Upload the dependency SDK before running CI; no source-build or release fallback is used."
+            }
+            $selected | ConvertTo-Json -Depth 100 |
+              Set-Content -LiteralPath "$env:LOG_DIR/$($dependency.Prefix)-artifact.json" -Encoding utf8
+            Write-Output "Selected $($dependency.Name): artifact $($selected.artifact.id), run $($selected.run.id), revision $($selected.run.head_sha)"
+            "$($dependency.Prefix)_artifact_id=$($selected.artifact.id)" |
+              Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "$($dependency.Prefix)_run_id=$($selected.run.id)" |
+              Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "- $($dependency.Name): $repository, run $($selected.run.id), revision $($selected.run.head_sha)" |
+              Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          }
+
+      - name: Download Windows Qt artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ steps.dependencies.outputs.qt_artifact_id }}
+          run-id: ${{ steps.dependencies.outputs.qt_run_id }}
+          repository: qualcomm/dmfx
+          github-token: ${{ github.token }}
+          path: ${{ env.DOWNLOAD_DIR }}/qt
+          merge-multiple: true
+          digest-mismatch: error
+
+      - name: Download placeholder Windows ELD SDK artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ steps.dependencies.outputs.eld_artifact_id }}
+          run-id: ${{ steps.dependencies.outputs.eld_run_id }}
+          repository: ${{ env.ELD_REPOSITORY }}
+          github-token: ${{ github.token }}
+          path: ${{ env.DOWNLOAD_DIR }}/eld
+          merge-multiple: true
+          digest-mismatch: error
+
+      - name: Verify checksums and extract dependency SDKs
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($dependency in @(
+            @{ Directory = "qt"; Archive = "qt6-windows-msvc2022-x86_64.zip" }
+            @{ Directory = "eld"; Archive = "eld-win-tools.zip" }
+          )) {
+            $archive = Join-Path "$env:DOWNLOAD_DIR/$($dependency.Directory)" $dependency.Archive
+            if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) { throw "Missing SDK archive: $archive" }
+            $checksumFile = "$archive.sha256"
+            if (-not (Test-Path -LiteralPath $checksumFile -PathType Leaf)) { throw "Missing SHA256 file: $checksumFile" }
+            $expected = ((Get-Content -LiteralPath $checksumFile -Raw).Trim() -split "\s+")[0]
+            $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+            if ($expected -notmatch "^[0-9a-fA-F]{64}$" -or $actual -ne $expected) { throw "Checksum mismatch: $archive" }
+            7z x "$archive" "-o$env:DEPS_DIR" -y 2>&1 | Tee-Object -FilePath "$env:LOG_DIR/extract-$($dependency.Directory).log"
+            if ($LASTEXITCODE -ne 0) { throw "Archive extraction failed: $archive" }
+          }
+
+      - name: Validate SDKs and configure runtime paths
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($requiredPath in @(
+            "bin/clang.exe", "bin/clang++.exe", "bin/ld.eld.exe", "bin/hexagon-clang.exe",
+            "bin/llvm-ar.exe", "bin/llvm-nm.exe", "bin/llvm-objdump.exe", "bin/FileCheck.exe",
+            "bin/LW.dll", "lib/LW.lib", "lib/cmake/llvm/LLVMConfig.cmake", "include/ELD/PluginAPI"
+          )) {
+            if (-not (Test-Path -LiteralPath "$env:SDK_DIR/$requiredPath")) { throw "eld-win-tools SDK is missing $requiredPath" }
+          }
+          foreach ($requiredPath in @(
+            "lib/cmake/Qt6/Qt6Config.cmake", "lib/cmake/Qt6Charts/Qt6ChartsConfig.cmake",
+            "lib/cmake/Qt6Core5Compat/Qt6Core5CompatConfig.cmake", "bin/Qt6Core.dll",
+            "bin/windeployqt.exe", "plugins/platforms/qoffscreen.dll", "plugins/platforms/qwindows.dll"
+          )) {
+            if (-not (Test-Path -LiteralPath "$env:QT_DIR/$requiredPath" -PathType Leaf)) { throw "Qt SDK is missing $requiredPath" }
+          }
+          $runtimePaths = @("$env:SDK_DIR/bin", "$env:QT_DIR/bin", "$env:VCPKG_PREFIX/bin")
+          $runtimePaths | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $env:PATH = ($runtimePaths -join ";") + ";" + $env:PATH
+          "QT_PLUGIN_PATH=$env:QT_DIR/plugins" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "QT_QPA_PLATFORM_PLUGIN_PATH=$env:QT_DIR/plugins/platforms" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $target = & "$env:SDK_DIR/bin/clang.exe" -print-target-triple
+          if ($target -notmatch "^x86_64-.*windows-msvc") { throw "eld-win-tools must use the x64 MSVC ABI; found $target" }
+          & "$env:SDK_DIR/bin/ld.eld.exe" -m hexagonelf --version
+          & "$env:SDK_DIR/bin/clang++.exe" --version
+          & "$env:SDK_DIR/bin/FileCheck.exe" --version
+          & $env:PYTHON_EXECUTABLE --version
+          Get-Command cl, dumpbin, cmake, ninja, diff -ErrorAction Stop | Select-Object Name, Source
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, TotalVisibleMemorySize
+          Get-PSDrive -PSProvider FileSystem
+
+      - name: Configure DMFX
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path $env:CCACHE_DIR | Out-Null
+          ccache --zero-stats
+          $pybind11Dir = & $env:PYTHON_EXECUTABLE -m pybind11 --cmakedir
+          cmake --log-level=VERBOSE -S "$env:GITHUB_WORKSPACE" -B "$env:BUILD_DIR" -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$env:INSTALL_DIR" `
+            "-DCMAKE_PREFIX_PATH=$env:QT_DIR;$env:SDK_DIR;$env:VCPKG_PREFIX" `
+            "-DQT_INSTALL_LOCATION=$env:QT_DIR" "-DTOOLCHAIN_PATH=$env:SDK_DIR" `
+            "-DLLVM_DIR=$env:SDK_DIR/lib/cmake/llvm" "-DZLIB_ROOT=$env:VCPKG_PREFIX" `
+            "-Dzstd_DIR=$env:VCPKG_PREFIX/share/zstd" `
+            "-DFILECHECK_EXECUTABLE=$env:SDK_DIR/bin/FileCheck.exe" `
+            "-DPython3_EXECUTABLE=$env:PYTHON_EXECUTABLE" "-Dpybind11_DIR=$pybind11Dir" `
+            "-DCMAKE_C_COMPILER=$env:SDK_DIR/bin/clang.exe" `
+            "-DCMAKE_CXX_COMPILER=$env:SDK_DIR/bin/clang++.exe" `
+            "-DCMAKE_C_COMPILER_LAUNCHER=ccache;run_second_cpp=true;hash_dir=true;sloppiness=pch_defines,time_macros" `
+            "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache;run_second_cpp=true;hash_dir=true;sloppiness=pch_defines,time_macros" `
+            -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON `
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL -DDMFX_ENABLE_LLVM_COV=OFF `
+            2>&1 | Tee-Object -FilePath "$env:LOG_DIR/configure.log"
+          if ($LASTEXITCODE -ne 0) { throw "DMFX configuration failed: $LASTEXITCODE" }
+
+      - name: Build DMFX and tools
+        id: build
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --build "$env:BUILD_DIR" --parallel "$env:BUILD_JOBS" --verbose 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/build.log"
+          if ($LASTEXITCODE -ne 0) { throw "DMFX build failed: $LASTEXITCODE" }
+
+      - name: Show ccache statistics
+        if: always() && steps.install_ccache.outcome == 'success'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          ccache --show-stats --dir="$env:CCACHE_DIR"
+
+      - name: Run DMFX tests
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --build "$env:BUILD_DIR" --target check-dmfx --parallel "$env:BUILD_JOBS" --verbose 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/tests.log"
+          if ($LASTEXITCODE -ne 0) { throw "DMFX tests failed: $LASTEXITCODE" }
+
+      - name: Run coverage summary
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --build "$env:BUILD_DIR" --target dmfx-coverage-report --verbose 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/coverage-summary.log"
+          if ($LASTEXITCODE -ne 0) { throw "Coverage summary failed: $LASTEXITCODE" }
+
+      - name: Save ccache
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ github.workspace }}/ccache
+          key: windows-ccache-x64-${{ github.run_id }}
+
+      - name: Install DMFX and deploy Qt runtime
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --install "$env:BUILD_DIR" --verbose 2>&1 | Tee-Object -FilePath "$env:LOG_DIR/install.log"
+          if ($LASTEXITCODE -ne 0) { throw "DMFX installation failed: $LASTEXITCODE" }
+          $executables = @("dmfx.exe", "dmfx-query.exe", "text2binarymap.exe") |
+            ForEach-Object { "$env:INSTALL_DIR/app/bin/$_" }
+          & "$env:QT_DIR/bin/windeployqt.exe" --release --compiler-runtime --no-translations @executables 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/windeployqt.log"
+          if ($LASTEXITCODE -ne 0) { throw "Qt runtime deployment failed: $LASTEXITCODE" }
+          New-Item -ItemType Directory -Force -Path "$env:INSTALL_DIR/app/bin/platforms" | Out-Null
+          Copy-Item "$env:QT_DIR/plugins/platforms/qoffscreen.dll" "$env:INSTALL_DIR/app/bin/platforms/" -Force
+          "[Paths]`nPlugins = .`n" | Set-Content "$env:INSTALL_DIR/app/bin/qt.conf" -Encoding ascii
+          foreach ($directory in @("$env:SDK_DIR/bin", "$env:VCPKG_PREFIX/bin")) {
+            Get-ChildItem -LiteralPath $directory -Filter "*.dll" | Copy-Item -Destination "$env:INSTALL_DIR/app/bin" -Force
+            Get-ChildItem -LiteralPath $directory -Filter "*.dll" | Copy-Item -Destination "$env:INSTALL_DIR/plugin/bin" -Force
+          }
+
+      - name: Verify installed tools and Python module
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $appBin = "$env:INSTALL_DIR/app/bin"
+          $pluginBin = "$env:INSTALL_DIR/plugin/bin"
+          foreach ($requiredPath in @(
+            "app/bin/dmfx.exe", "app/bin/dmfx-query.exe", "app/bin/text2binarymap.exe",
+            "app/bin/DMFXW.dll", "app/bin/platforms/qwindows.dll", "app/bin/platforms/qoffscreen.dll",
+            "plugin/bin/DMFXPlugin.dll", "plugin/bin/LW.dll", "plugin/bin/dmfx.py"
+          )) {
+            if (-not (Test-Path -LiteralPath "$env:INSTALL_DIR/$requiredPath" -PathType Leaf)) { throw "Installation is missing $requiredPath" }
+          }
+          if (-not (Get-ChildItem "$pluginBin/DMFXPy*.pyd")) { throw "Installed DMFXPy module is missing." }
+          $pythonDirectory = Split-Path -Parent $env:PYTHON_EXECUTABLE
+          $env:PATH = "$appBin;$pluginBin;$pythonDirectory;${env:SystemRoot}/System32;${env:SystemRoot}"
+          $env:PYTHONPATH = $pluginBin
+          Remove-Item Env:QT_PLUGIN_PATH, Env:QT_QPA_PLATFORM_PLUGIN_PATH -ErrorAction SilentlyContinue
+          & "$appBin/dmfx.exe" --help 2>&1 | Tee-Object -FilePath "$env:LOG_DIR/installed-dmfx-help.log"
+          & "$appBin/dmfx-query.exe" --help 2>&1 | Tee-Object -FilePath "$env:LOG_DIR/installed-query-help.log"
+          & "$appBin/text2binarymap.exe" --help 2>&1 | Tee-Object -FilePath "$env:LOG_DIR/installed-converter-help.log"
+          & $env:PYTHON_EXECUTABLE -c 'import DMFXPy, os; from pathlib import Path; module = Path(DMFXPy.__file__).resolve(); assert module.parent == Path(os.environ["PYTHONPATH"]).resolve(), module; print(module)'
+          & $env:PYTHON_EXECUTABLE "$pluginBin/dmfx.py" --help
+          $fixture = "$env:LOG_DIR/installed-smoke.map.bin"
+          & $env:PYTHON_EXECUTABLE "$env:GITHUB_WORKSPACE/test/Utils/create_dmfx_app_reader_fixture.py" $fixture
+          & "$appBin/dmfx.exe" --map-file $fixture --input-analysis --dump-input-analysis-tree 2>&1 |
+            Tee-Object -FilePath "$env:LOG_DIR/installed-smoke.log"
+          if ($LASTEXITCODE -ne 0) { throw "Installed DMFX smoke test failed: $LASTEXITCODE" }
+          if (-not (Select-String -LiteralPath "$env:LOG_DIR/installed-smoke.log" -SimpleMatch "libapp.a" -Quiet)) {
+            throw "Installed DMFX did not read the fixture archive."
+          }
+
+      - name: Package DMFX and ELD tools
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $bundle = "$env:GITHUB_WORKSPACE/dmfx-windows-bundle"
+          New-Item -ItemType Directory -Force -Path $bundle | Out-Null
+          Copy-Item -Recurse "$env:INSTALL_DIR" "$bundle/dmfx"
+          Copy-Item -Recurse "$env:SDK_DIR" "$bundle/eld-win-tools"
+          Copy-Item "$env:LOG_DIR/qt-artifact.json", "$env:LOG_DIR/eld-artifact.json" $bundle
+          @"
+          @echo off
+          set "PATH=%~dp0dmfx\app\bin;%~dp0dmfx\plugin\bin;%~dp0eld-win-tools\bin;%PATH%"
+          set "PYTHONPATH=%~dp0dmfx\plugin\bin;%PYTHONPATH%"
+          "@ | Set-Content "$bundle/setup-env.cmd" -Encoding ascii
+          Set-Location $env:GITHUB_WORKSPACE
+          $archive = "dmfx-windows-msvc2022-x86_64.zip"
+          7z a -tzip $archive dmfx-windows-bundle -mx=5
+          if ($LASTEXITCODE -ne 0) { throw "Packaging failed: $LASTEXITCODE" }
+          $checksum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$checksum  $archive" | Set-Content "$archive.sha256" -Encoding ascii
+
+      - name: Upload Windows DMFX bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dmfx-windows-msvc2022-x86_64
+          path: |
+            dmfx-windows-msvc2022-x86_64.zip
+            dmfx-windows-msvc2022-x86_64.zip.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows CI diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dmfx-windows-ci-logs
+          path: |
+            ${{ env.LOG_DIR }}
+            ${{ env.BUILD_DIR }}/CMakeCache.txt
+            ${{ env.BUILD_DIR }}/CMakeFiles/CMakeConfigureLog.yaml
+            ${{ env.BUILD_DIR }}/test/lit-results.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Write CI summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          @(
+            "## Windows DMFX CI"
+            "- Job result: $env:JOB_STATUS"
+            "- Qt dependency: qt6-windows-msvc2022-x86_64 from qt-win.yml"
+            "- ELD dependency: eld-win-tools from $env:ELD_REPOSITORY/$env:ELD_WORKFLOW"
+            "- Compiler/runtime: SDK Clang, MSVC 2022 x64, Python 3.12"
+            "- Checks: lit tests, coverage summary, installed tools and Python module"
+            "- Package: dmfx-windows-msvc2022-x86_64; diagnostics: dmfx-windows-ci-logs"
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append

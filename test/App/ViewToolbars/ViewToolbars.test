@@ -1,0 +1,51 @@
+#---ViewToolbars.test----------- Symbols/InputAnalysis Toolbars ----------#
+#BEGIN_COMMENT
+# Verifies Symbols and Input Analysis windows expose toolbar navigation actions
+# and launch linked views in the expected action order.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/view-toolbars-probe %t.map.bin > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Symbols toolbar order: Home|Output Sections|Input Sections|Input Analysis
+CHECK: Symbols toolbar Home launched
+CHECK: Symbols toolbar Output Sections launched
+CHECK: Symbols toolbar Input Sections launched
+CHECK: Symbols toolbar Input Analysis launched
+CHECK: Symbols toolbar search controls found
+CHECK: Symbols toolbar empty search ignored
+CHECK: Symbols toolbar search launched
+CHECK: Symbols toolbar wildcard search verified
+CHECK: Input Analysis toolbar order: Home|Output Sections|Input Sections|Symbols
+CHECK: Input Analysis toolbar Home launched
+CHECK: Input Analysis toolbar Output Sections launched
+CHECK: Input Analysis toolbar Input Sections launched
+CHECK: Input Analysis toolbar Symbols launched
+CHECK: Input Analysis toolbar search controls found
+CHECK: Input Analysis toolbar empty search ignored
+CHECK: Input Analysis toolbar search launched
+CHECK: Input Analysis toolbar wildcard search verified
+CHECK: Input Sections toolbar order: Home|Output Sections|Symbols|Input Analysis
+CHECK: Input Sections toolbar Home launched
+CHECK: Input Sections toolbar Output Sections launched
+CHECK: Input Sections toolbar Symbols launched
+CHECK: Input Sections toolbar Input Analysis launched
+CHECK: Input Sections toolbar search controls found
+CHECK: Input Sections toolbar empty search ignored
+CHECK: Input Sections toolbar search launched
+CHECK: Input Sections toolbar wildcard search verified
+CHECK: Output Sections toolbar omits Garbage Collected Input Sections action
+CHECK: Output Sections toolbar omits Memory Layout View action
+CHECK: Output Sections toolbar omits Open Preferences action
+CHECK: Output Sections toolbar order: Home|Symbols|Input Analysis|Input Sections
+CHECK: Output Sections toolbar Home launched
+CHECK: Output Sections toolbar Symbols launched
+CHECK: Output Sections toolbar Input Analysis launched
+CHECK: Output Sections toolbar Input Sections launched
+CHECK: Output Sections toolbar search controls found
+CHECK: Output Sections toolbar empty search ignored
+CHECK: Output Sections toolbar search launched
+CHECK: Output Sections toolbar wildcard search verified
+CHECK: View toolbar probe passed
+#END_TEST

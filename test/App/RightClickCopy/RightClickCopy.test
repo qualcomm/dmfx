@@ -1,0 +1,11 @@
+#---RightClickCopy.test-- Copy Item Content on Right Click ----#
+#BEGIN_COMMENT
+# Verifies right-clicking table cells and tree items copies their display text
+# to the clipboard and briefly reports the copy operation in the status bar.
+#END_COMMENT
+#START_TEST
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/copy-on-right-click-probe > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Right-click copy probe passed
+#END_TEST

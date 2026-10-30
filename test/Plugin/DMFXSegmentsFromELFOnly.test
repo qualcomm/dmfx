@@ -1,0 +1,18 @@
+#---DMFXSegmentsFromELFOnly.test- Segments View From ELF Alone ----------#
+#BEGIN_COMMENT
+# Verifies that opening DMFX with only --elf (no --map-file) populates the
+# Segments view from the ELF's own program headers instead of showing an
+# empty table. Also verifies the Segment<->OutputSection cross-reference is
+# derived correctly in this mode, so clicking a segment shows its output
+# sections. No real toolchain is needed: the ELF is synthesized directly.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_segment_mapping_fixture.py %t.elf
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/elf-only-segments-probe %t.elf > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Segments row count: 3
+CHECK: Unnamed ELF-derived segments numbered: Segment 1,Segment 2,Segment 3
+CHECK: Output sections visible after click: yes
+CHECK: ELF-only segments probe passed
+#END_TEST
