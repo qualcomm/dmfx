@@ -1,0 +1,33 @@
+#---InputAnalysisTreeView.test---- Input Analysis Tree View -------------#
+#BEGIN_COMMENT
+# Verifies the input analysis top-left input widget renders generated bitsery
+# input files as a path-based directory tree for a multi-directory layout
+# (multiple sibling top-level directories, an archive with multiple sibling
+# sub-directories, and a deeply nested object path).
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %p/Inputs/create_multi_directory_fixture.py %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --map-file %t.map.bin --input-analysis --dump-input-analysis-tree > %t.tree.out
+RUN: %python %testutils/check_contains.py %t.tree.out "app"
+RUN: %python %testutils/check_contains.py %t.tree.out "  libapp.a"
+RUN: %python %testutils/check_contains.py %t.tree.out "    main.c.obj"
+RUN: %python %testutils/check_contains.py %t.tree.out "boot"
+RUN: %python %testutils/check_contains.py %t.tree.out "  boot.c.obj"
+RUN: %python %testutils/check_contains.py %t.tree.out "drivers"
+RUN: %python %testutils/check_contains.py %t.tree.out "  libdrivers.a"
+RUN: %python %testutils/check_contains.py %t.tree.out "    serial"
+RUN: %python %testutils/check_contains.py %t.tree.out "      uart.c.obj"
+RUN: %python %testutils/check_contains.py %t.tree.out "    gpio"
+RUN: %python %testutils/check_contains.py %t.tree.out "      gpio.c.obj"
+RUN: %python %testutils/check_contains.py %t.tree.out "kernel"
+RUN: %python %testutils/check_contains.py %t.tree.out "  thread.c.obj"
+RUN: %python %testutils/check_contains.py %t.tree.out "lib"
+RUN: %python %testutils/check_contains.py %t.tree.out "  libnet.a"
+RUN: %python %testutils/check_contains.py %t.tree.out "    net"
+RUN: %python %testutils/check_contains.py %t.tree.out "      http"
+RUN: %python %testutils/check_contains.py %t.tree.out "        http_client.c.obj"
+RUN: %python %testutils/check_contains.py %t.tree.out "platform"
+RUN: %python %testutils/check_contains.py %t.tree.out "  CMakeFiles"
+RUN: %python %testutils/check_contains.py %t.tree.out "    firmware.dir"
+RUN: %python %testutils/check_contains.py %t.tree.out "      isr_tables.c.obj"
+#END_TEST

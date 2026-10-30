@@ -1,0 +1,70 @@
+QPushButton#home { background-color: rgb(224, 79, 95); border-radius: 15px; }
+
+QPushButton { color: silver;
+	           background-color: black;
+	           font: bold 18px;
+	           border-radius: 15px;
+	           height: 30px; width: 200px;
+	           qproperty-iconSize: 250px 30px;}
+
+QPushButton:hover { background-color: green }
+
+#WhySymbolNotGCBox
+{
+    background-color: #232629;
+    color: yellow;
+    font: bold;
+}
+
+
+QHBoxLayout { spacing: 0px; }
+
+QCheckBox { color: silver; }
+
+QCheckBox[checkboxStyleClass="searchCheckbox"] { color: black }
+
+QStatusBar
+{
+    background-color: #232629;
+    color: #eff0f1;
+}
+
+#TotalSizeLabel,#NoDebugLabel, #ChangeFlowLabel, #GCSectionsToInputSectionsCountRatioLabel {
+	color: silver;
+	font: bold;
+}
+
+#FilterSectionsLabel,#FilterGCSectionsLabel, #FilterGroupedGCSectionsLabel, #FilterJSONInfoLabel {
+  font: bold;
+}
+
+
+QScrollBar:vertical {
+	background: white;
+	width: 15px;
+	margin: 17px 0 17px 0;
+}
+QScrollBar::handle:vertical {
+	background: dimgrey;
+	min-height: 15px;
+}
+QScrollBar::add-line:vertical {
+	height: 15px;
+	subcontrol-position: bottom;
+	subcontrol-origin: margin;
+}
+
+QScrollBar::sub-line:vertical {
+	height: 15px;
+	subcontrol-position: top;
+	subcontrol-origin: margin;
+}
+QScrollBar::up-arrow:vertical, QScrollBar::down-arrow:vertical {
+	width: 10px;
+	height: 10px;
+}
+
+#InputAnalysisFlowIndicator {
+    background-color: -1;
+    color: -1;
+}

@@ -1,0 +1,15 @@
+#---DMFXAppPluginAPI.test------ DMFXAppPlugin view-manipulation helpers ---#
+#BEGIN_COMMENT
+# Verifies DMFXAppPlugin's generic view-manipulation helpers: view title
+# get/set, status bar messaging (DMFXStatusBar-backed and plain QStatusBar
+# fallback), and table row/cell add/remove/update -- both on hand-built
+# widgets and on a real plugin view loaded via DMFXAppPluginLoader.
+#END_COMMENT
+#START_TEST
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/dmfx-app-plugin-api-probe %objroot/test/%my_api_test_plugin > %t.out
+RUN: %python %testutils/check_contains.py %t.out "Scenario1: title=Scenario1 Renamed"
+RUN: %python %testutils/check_contains.py %t.out "Scenario2: status="
+RUN: %python %testutils/check_contains.py %t.out "Scenario3: FirstTable[0][0]=first_a SecondTable[0][0]=second_a"
+RUN: %python %testutils/check_contains.py %t.out "Scenario4: title=My Api Test Plugin Renamed status=Plugin ready"
+RUN: %python %testutils/check_contains.py %t.out "DMFX app plugin API probe passed"
+#END_TEST

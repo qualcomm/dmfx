@@ -1,0 +1,15 @@
+#---DMFXRuleRecords.test--- DMFX linker script rule records ---------#
+#BEGIN_COMMENT
+# Exercises the ELD rule APIs used by DMFXPlugin: output-section rule lists,
+# rule input-section specifications, matched rule context, and final
+# input-section-to-rule mapping. The checks mirror ELD's GetAllOutputSections,
+# GetInputSectionDescription, GetInputSectionHash, GetOutputSection, and
+# GetRuleMatchingInput API fixtures while validating the serialized map.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/Inputs/dmfx_rules_input.c -o %t.o -ffunction-sections -fdata-sections
+RUN: %link %t.o -T %p/Inputs/dmfx_rules_script.t -L%dmfx_plugin_dir --plugin-config %p/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: test -f %t.out.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_rules.py %t.out.map.bin
+#END_TEST

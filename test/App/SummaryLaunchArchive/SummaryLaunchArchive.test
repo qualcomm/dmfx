@@ -1,0 +1,20 @@
+#---SummaryLaunchArchive.test----- Summary launch with --archive --------#
+#BEGIN_COMMENT
+# Verifies launching with only --archive defaults to Summary mode and the
+# expected Summary toolbar actions work in order.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_archive_reader_fixture.py %t.libsample.a
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/summary-launch-probe --archive %t.libsample.a > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Launch mode: Summary
+CHECK: Summary action order: Output Sections|Rules|Input Sections|Symbols|Input Analysis|Segments
+CHECK: Output Sections action launched
+CHECK: Rules action launched
+CHECK: Input Sections action launched
+CHECK: Symbols action launched
+CHECK: Input Analysis action launched
+CHECK: Segments action launched
+CHECK: Summary launch probe passed
+#END_TEST

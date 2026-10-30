@@ -1,0 +1,39 @@
+#---DMFXSegmentMappingELFCrossCheck.test- ELF Segment Mapping Cross-Check -#
+#BEGIN_COMMENT
+# Verifies MapData's per-OutputSection ELF cross-check/fallback:
+#  - '.text' (allocated, no map-recorded mapping) is filled in from the ELF
+#    program headers: it belongs to the enclosing PT_LOAD.
+#  - '.tbss' (SHF_TLS, no map-recorded mapping) is filled in from the ELF but
+#    associated ONLY with the PT_TLS segment, even though the PT_LOAD's
+#    address range also encloses it (mirrors readelf's Section to Segment
+#    convention: TLS sections are not listed under the enclosing PT_LOAD).
+#  - '.attributes' (non-allocated, matched by file offset) has a map-recorded
+#    mapping that disagrees with the ELF (points at PT_LOAD instead of the
+#    PT_RISCV_ATTRIBUTES segment that actually contains it by file offset);
+#    the map-recorded value is left untouched and the mismatch is reported
+#    on stderr instead of being silently "corrected".
+# No real toolchain is needed: both the ELF and the companion binary map are
+# synthesized directly so the Segment<->OutputSection ambiguity (a TLS
+# section's address range nested inside an enclosing PT_LOAD) is exercised
+# deterministically.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_segment_mapping_fixture.py %t.elf
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/make_segment_mapping_map_fixture.py %t.map.bin
+RUN: %dmfx_query --map-file %t.map.bin --elf %t.elf > %t.out 2> %t.err
+RUN: %filecheck %s --input-file=%t.out
+RUN: %python %testutils/check_contains.py %t.err "output section '.attributes' segment mapping mismatch: map file segments=[0], ELF-derived segments=[2]"
+
+CHECK: output_section_name         : .text
+CHECK: segment_id                  : [0]
+CHECK: output_section_name         : .tbss
+CHECK: segment_id                  : [1]
+CHECK: output_section_name         : .attributes
+CHECK: segment_id                  : [0]
+CHECK: segment_type_name           : PT_LOAD
+CHECK: output_section_id           : [1]
+CHECK: segment_type_name           : PT_TLS
+CHECK: output_section_id           : [2]
+CHECK: segment_type_name           : PT_RISCV_ATTRIBUTES
+CHECK: output_section_id           : []
+#END_TEST

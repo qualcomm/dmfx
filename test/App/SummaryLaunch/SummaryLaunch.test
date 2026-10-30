@@ -1,0 +1,24 @@
+#---SummaryLaunch.test----------- Default Summary Launch ----------------#
+#BEGIN_COMMENT
+# Verifies launching with only a map/text-map input defaults to Summary mode,
+# and the Summary toolbar contains Output Sections, Symbols, Input Analysis,
+# and Segments actions in order.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/summary-launch-probe --map-file %t.map.bin > %t.map.out
+RUN: %filecheck %s --input-file=%t.map.out
+RUN: printf '# Linker from Test Version 1.0\n# Linker based on LLVM version: 1.0\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.text.map
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/summary-launch-probe --text-map %t.text.map > %t.text.out
+RUN: %filecheck %s --input-file=%t.text.out
+
+CHECK: Launch mode: Summary
+CHECK: Summary action order: Output Sections|Rules|Input Sections|Symbols|Input Analysis|Segments
+CHECK: Output Sections action launched
+CHECK: Rules action launched
+CHECK: Input Sections action launched
+CHECK: Symbols action launched
+CHECK: Input Analysis action launched
+CHECK: Segments action launched
+CHECK: Summary launch probe passed
+#END_TEST

@@ -1,0 +1,58 @@
+QWidget#LinkerScriptFileWidget
+{
+    background-color: #232629;
+    color: #eff0f1;
+}
+
+QTreeWidget,
+QTextEdit
+{
+    background-color: #232629;
+    border: 1px solid #31363b;
+    color: #eff0f1;
+    selection-background-color: darkgreen;
+    selection-color: #eff0f1;
+}
+
+QTreeWidget::item:selected:active
+{
+    background-color: darkgreen;
+    color: #eff0f1;
+}
+
+QTreeView::branch
+{
+    background-color: #232629;
+    color: #eff0f1;
+}
+
+QTreeView::branch:closed:has-children
+{
+    image: url(:/Icons/arrow_collapsed.png);
+    background-color: #232629;
+}
+
+QTreeView::branch:open:has-children
+{
+    image: url(:/Icons/arrow_expanded.png);
+    background-color: #232629;
+}
+
+QTreeView::branch:has-siblings:!adjoins-item,
+QTreeView::branch:has-siblings:adjoins-item,
+QTreeView::branch:!has-children:!has-siblings:adjoins-item
+{
+    background-color: #232629;
+}
+
+QScrollBar:vertical
+{
+    background: #31363b;
+    width: 12px;
+}
+
+QScrollBar::handle:vertical
+{
+    background: #76797c;
+    min-height: 15px;
+}

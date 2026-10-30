@@ -1,0 +1,7 @@
+add_subdirectory(Config)
+add_subdirectory(Plugin)
+add_subdirectory(Core)
+add_subdirectory(Support)
+add_subdirectory(Charts)
+add_subdirectory(Layout)
+add_subdirectory(Widgets)

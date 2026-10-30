@@ -1,0 +1,27 @@
+#---SymbolsViewConvertedMaps.test--- Symbols view for text/gnu maps ----#
+#BEGIN_COMMENT
+# Verifies converted ELD/GNU maps render Symbols and Output Sections views
+# with correct owner mapping (input file + archive) for symbol rows.
+#END_COMMENT
+#START_TEST
+RUN: printf '# Linker from Test Version 1.0\n# Linker based on LLVM version: 1.0\nLOAD libsample.a(member.o)\nEntry point: function_one\n\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.text.map
+RUN: %text2binarymap --text-map %t.text.map > %t.text.tool.out 2> %t.text.tool.err
+RUN: test -f %t.text.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/symbols-view-probe %t.text.map.bin 1 function_one 0 0x1000 UNKNOWN .text member.o libsample.a > %t.text.symbols.out
+RUN: %python %testutils/check_contains.py %t.text.symbols.out "function_one|0|0x1000|UNKNOWN|Global|.text|.text.part|member.o|libsample.a"
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/output-section-symbols-probe %t.text.map.bin > %t.text.output-section.out
+RUN: %python %testutils/check_contains.py %t.text.output-section.out "Output section symbols probe passed"
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --map-file %t.text.map.bin --input-analysis --dump-input-analysis-tree > %t.text.tree.out
+RUN: %python %testutils/check_contains.py %t.text.tree.out "libsample.a"
+RUN: %python %testutils/check_contains.py %t.text.tree.out "  member.o"
+RUN: printf 'GNU ld (GNU Binutils) 2.42\nLinker script and memory map\n\nLOAD libsample.a(member.o)\n\n.text 0x1000 0x10\n .text.part 0x1000 0x10 libsample.a(member.o)\n                0x1000                function_one\n' > %t.gnu.map
+RUN: %text2binarymap --gnu-map %t.gnu.map > %t.gnu.tool.out 2> %t.gnu.tool.err
+RUN: test -f %t.gnu.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/symbols-view-probe %t.gnu.map.bin 1 function_one 0 0x1000 UNKNOWN .text member.o libsample.a > %t.gnu.symbols.out
+RUN: %python %testutils/check_contains.py %t.gnu.symbols.out "function_one|0|0x1000|UNKNOWN|Global|.text|.text.part|member.o|libsample.a"
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/output-section-symbols-probe %t.gnu.map.bin > %t.gnu.output-section.out
+RUN: %python %testutils/check_contains.py %t.gnu.output-section.out "Output section symbols probe passed"
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --map-file %t.gnu.map.bin --input-analysis --dump-input-analysis-tree > %t.gnu.tree.out
+RUN: %python %testutils/check_contains.py %t.gnu.tree.out "libsample.a"
+RUN: %python %testutils/check_contains.py %t.gnu.tree.out "  member.o"
+#END_TEST

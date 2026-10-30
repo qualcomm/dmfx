@@ -1,0 +1,339 @@
+# Build a relocatable LLVM/Clang + ELD development SDK, not just linker binaries.
+# DMFX needs LLVM headers, CMake exports, libraries, FileCheck, and coverage tools.
+# Build everything with libc++ so the exported ELD plugin API and LLVM/Qt/DMFX
+# agree on the C++ ABI. Ubuntu 22 is the shared producer/consumer runtime baseline.
+name: Build OSS ELD Toolchain
+
+on:
+  workflow_call:
+    inputs:
+      llvm_ref:
+        description: LLVM revision to build
+        required: false
+        default: main
+        type: string
+      eld_ref:
+        description: Qualcomm ELD revision to build
+        required: false
+        default: main
+        type: string
+    outputs:
+      artifact_name:
+        description: Uploaded ELD toolchain artifact
+        value: ${{ jobs.build.outputs.artifact_name }}
+  workflow_dispatch:
+    inputs:
+      llvm_ref:
+        description: LLVM revision to build
+        required: false
+        default: main
+        type: string
+      eld_ref:
+        description: Qualcomm ELD revision to build
+        required: false
+        default: main
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Ubuntu 22 x86_64 ELD toolchain
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:22.04
+    defaults:
+      run:
+        # Trace commands and propagate failures through tee; no secrets are echoed.
+        shell: bash --noprofile --norc -Eeuxo pipefail {0}
+    timeout-minutes: 360
+    outputs:
+      artifact_name: eld-toolchain-ubuntu22-x86_64
+    env:
+      LLVM_REF: ${{ inputs.llvm_ref || 'main' }}
+      ELD_REF: ${{ inputs.eld_ref || 'main' }}
+      BUILD_DIR: ${{ github.workspace }}/build
+      INSTALL_DIR: ${{ github.workspace }}/eld-toolchain
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      LOG_DIR: /tmp/eld-logs
+      BUILD_JOBS: '2'
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Report build environment
+        run: |
+          mkdir -p "$LOG_DIR"
+          echo "::group::ELD SDK build environment"
+          echo "Requested LLVM ref: $LLVM_REF"
+          echo "Requested ELD ref: $ELD_REF"
+          echo "Build/install directories: $BUILD_DIR / $INSTALL_DIR"
+          echo "Build parallelism: $BUILD_JOBS; link parallelism: 1"
+          cat /etc/os-release
+          uname -a
+          df -h "$GITHUB_WORKSPACE"
+          free -h
+          echo "::endgroup::"
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            ccache \
+            clang \
+            cmake \
+            git \
+            libc++-dev \
+            libc++abi-dev \
+            libedit-dev \
+            libffi-dev \
+            libxml2-dev \
+            libzstd-dev \
+            lld \
+            ninja-build \
+            python3 \
+            python3-pip \
+            python3-psutil \
+            python3-yaml \
+            xz-utils \
+            zlib1g-dev \
+            zstd
+          # Jammy's CMake 3.22 cannot configure DMFX (minimum 3.25). Keep the
+          # same tested CMake release in both dependency producers and consumer.
+          python3 -m pip install --disable-pip-version-check 'cmake==3.31.10'
+          clang --version
+          cmake --version
+          ninja --version
+
+      - name: Restore compiler cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: eld-ubuntu22-x86_64-${{ inputs.llvm_ref || 'main' }}-${{ inputs.eld_ref || 'main' }}-${{ github.sha }}
+          restore-keys: |
+            eld-ubuntu22-x86_64-${{ inputs.llvm_ref || 'main' }}-${{ inputs.eld_ref || 'main' }}-
+
+      - name: Checkout LLVM
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: llvm/llvm-project
+          ref: ${{ env.LLVM_REF }}
+          path: llvm-project
+          fetch-depth: 1
+
+      - name: Checkout ELD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: qualcomm/eld
+          ref: ${{ env.ELD_REF }}
+          path: llvm-project/eld
+          fetch-depth: 1
+
+      - name: Record exact source revisions
+        run: |
+          {
+            echo "LLVM requested ref: $LLVM_REF"
+            git -C "$GITHUB_WORKSPACE/llvm-project" log -1 --format='LLVM commit: %H (%cs) %s'
+            echo "ELD requested ref: $ELD_REF"
+            git -C "$GITHUB_WORKSPACE/llvm-project/eld" log -1 --format='ELD commit: %H (%cs) %s'
+            clang --version
+            cmake --version
+          } 2>&1 | tee "$LOG_DIR/source-versions.log"
+
+      - name: Configure LLVM and ELD
+        run: |
+          set -euo pipefail
+          rm -rf "$BUILD_DIR" "$INSTALL_DIR"
+          mkdir -p "$CCACHE_DIR"
+          ccache --zero-stats
+          # Keep duplicate cached objects from exhausting hosted-runner disk
+          # alongside LLVM's build tree, installed SDK, and compressed archive.
+          ccache --set-config max_size=1G
+          # Explicit external-project registration avoids relying on LLVM's
+          # discovery of an arbitrary directory under llvm/tools.
+          cmake --log-level=VERBOSE -S "$GITHUB_WORKSPACE/llvm-project/llvm" -B "$BUILD_DIR" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_CXX_FLAGS=-stdlib=libc++ \
+            -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld \
+            -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld \
+            -DCMAKE_MODULE_LINKER_FLAGS=-fuse-ld=lld \
+            -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" \
+            -DCMAKE_INSTALL_RPATH:STRING='$ORIGIN;$ORIGIN/../lib' \
+            -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
+            -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
+            -DLLVM_ENABLE_PROJECTS=clang \
+            -DLLVM_ENABLE_RUNTIMES=compiler-rt \
+            -DLLVM_EXTERNAL_PROJECTS=eld \
+            -DLLVM_EXTERNAL_ELD_SOURCE_DIR="$GITHUB_WORKSPACE/llvm-project/eld" \
+            -DCLANG_ENABLE_CIR=OFF \
+            -DLLVM_ENABLE_ASSERTIONS=ON \
+            -DLLVM_ENABLE_TERMINFO=OFF \
+            -DLLVM_ENABLE_ZLIB=ON \
+            -DLLVM_ENABLE_ZSTD=ON \
+            -DLLVM_INSTALL_UTILS=ON \
+            -DLLVM_INCLUDE_EXAMPLES=OFF \
+            -DLLVM_INCLUDE_BENCHMARKS=OFF \
+            -DLLVM_BUILD_TESTS=OFF \
+            -DLLVM_PARALLEL_LINK_JOBS=1 \
+            -DCOMPILER_RT_BUILD_BUILTINS=OFF \
+            -DCOMPILER_RT_BUILD_SANITIZERS=OFF \
+            -DCOMPILER_RT_BUILD_XRAY=OFF \
+            -DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
+            -DCOMPILER_RT_BUILD_MEMPROF=OFF \
+            -DCOMPILER_RT_BUILD_COPYPROF=OFF \
+            -DCOMPILER_RT_BUILD_CTX_PROFILE=OFF \
+            -DCOMPILER_RT_BUILD_ORC=OFF \
+            -DCOMPILER_RT_BUILD_PROFILE_ROCM=OFF \
+            -DCOMPILER_RT_BUILD_PROFILE=ON \
+            -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON \
+            -DLLVM_TARGETS_TO_BUILD='Hexagon;X86' \
+            -DELD_TARGETS_TO_BUILD='Hexagon;X86' \
+            -DELD_ENABLE_RUN_TESTS=OFF \
+            -DELD_INCLUDE_TESTS=OFF \
+            -DELD_ENABLE_SYMBOL_VERSIONING=ON \
+            -DLLVM_CCACHE_BUILD=ON \
+            -DLLVM_CCACHE_DIR="$CCACHE_DIR" \
+            2>&1 | tee "$LOG_DIR/configure.log"
+
+      - name: Build and install toolchain
+        run: |
+          set -euo pipefail
+          # Full install builds the SDK's transitive LLVM libraries and CMake
+          # exports, as well as ELD's separately installed LW library/API headers.
+          cmake --build "$BUILD_DIR" --target install --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$LOG_DIR/build-install.log"
+          # A symlink to a host-default Clang would silently generate X86
+          # objects in Hexagon linker tests. This driver sets the correct target.
+          cat > "$INSTALL_DIR/bin/hexagon-clang" <<'EOF'
+          #!/usr/bin/env bash
+          toolchain_bin="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+          exec "$toolchain_bin/clang" --target=hexagon-unknown-none-elf "$@"
+          EOF
+          chmod +x "$INSTALL_DIR/bin/hexagon-clang"
+          test -x "$INSTALL_DIR/bin/clang"
+          test -x "$INSTALL_DIR/bin/hexagon-clang"
+          test -x "$INSTALL_DIR/bin/ld.eld"
+          test -d "$INSTALL_DIR/include/ELD/PluginAPI"
+          test -e "$INSTALL_DIR/lib/libLW.so"
+          test -f "$INSTALL_DIR/lib/cmake/llvm/LLVMConfig.cmake"
+          test -f "$INSTALL_DIR/include/llvm/Object/ELFObjectFile.h"
+          for tool in clang++ llvm-config llvm-ar llvm-profdata llvm-cov FileCheck; do
+            test -x "$INSTALL_DIR/bin/$tool"
+            "$INSTALL_DIR/bin/$tool" --version
+          done
+          cp "$LOG_DIR/source-versions.log" "$INSTALL_DIR/BUILD-METADATA.txt"
+          ccache --show-stats
+
+      - name: Bundle C++ runtime libraries
+        run: |
+          set -euo pipefail
+          mkdir -p "$INSTALL_DIR/lib"
+          # Jammy places libc++ headers under the distro LLVM prefix. The new
+          # compiler will not discover that prefix once the SDK is relocated.
+          host_clang_root="$(realpath "$(clang -print-resource-dir)/../../..")"
+          test -f "$host_clang_root/include/c++/v1/string"
+          mkdir -p "$INSTALL_DIR/include/c++"
+          cp -a "$host_clang_root/include/c++/v1" "$INSTALL_DIR/include/c++/"
+          for binary in "$INSTALL_DIR/bin/clang" "$INSTALL_DIR/bin/ld.eld" "$INSTALL_DIR/lib/libLW.so"; do
+            ldd "$binary" | tee -a "$LOG_DIR/runtime-dependencies.log" \
+              | awk '/libc\+\+|libc\+\+abi|libunwind/ { print $3 }' \
+              | while read -r library; do
+                  if [[ -n "$library" && -f "$library" ]]; then
+                    cp -L --no-clobber "$library" "$INSTALL_DIR/lib/"
+                  fi
+                done
+          done
+          test -f "$INSTALL_DIR/lib/libc++.so.1"
+          test -f "$INSTALL_DIR/lib/libc++abi.so.1"
+          # Keep the development linker entry relocatable and explicitly link
+          # libc++abi rather than relying on an absolute distro linker script.
+          printf 'INPUT ( libc++.so.1 -lc++abi )\n' > "$INSTALL_DIR/lib/libc++.so"
+          ln -sf libc++abi.so.1 "$INSTALL_DIR/lib/libc++abi.so"
+
+      - name: Smoke test toolchain
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/eld-smoke.c" <<'EOF'
+          int main(void) { return 0; }
+          EOF
+          export LD_LIBRARY_PATH="$INSTALL_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          "$INSTALL_DIR/bin/clang" --version
+          "$INSTALL_DIR/bin/llvm-config" --version --host-target --libdir
+          test "$("$INSTALL_DIR/bin/hexagon-clang" -print-target-triple)" = hexagon-unknown-none-elf
+          "$INSTALL_DIR/bin/hexagon-clang" \
+            --target=hexagon-unknown-none-elf \
+            -c "$RUNNER_TEMP/eld-smoke.c" \
+            -o "$RUNNER_TEMP/eld-smoke.o"
+          "$INSTALL_DIR/bin/ld.eld" \
+            -m hexagonelf \
+            "$RUNNER_TEMP/eld-smoke.o" \
+            -o "$RUNNER_TEMP/eld-smoke.elf"
+          test -s "$RUNNER_TEMP/eld-smoke.elf"
+          printf '#include <string>\nint main() { return std::string("SDK").empty(); }\n' \
+            > "$RUNNER_TEMP/cxx-smoke.cpp"
+          "$INSTALL_DIR/bin/clang++" -stdlib=libc++ "$RUNNER_TEMP/cxx-smoke.cpp" \
+            -o "$RUNNER_TEMP/cxx-smoke"
+          "$RUNNER_TEMP/cxx-smoke"
+          # LLVM source coverage needs the matching compiler-rt profile runtime,
+          # not merely clang resource headers or a distro runtime of another version.
+          "$INSTALL_DIR/bin/clang" -fprofile-instr-generate -fcoverage-mapping \
+            "$RUNNER_TEMP/eld-smoke.c" -o "$RUNNER_TEMP/coverage-smoke"
+          LLVM_PROFILE_FILE="$RUNNER_TEMP/coverage-smoke.profraw" "$RUNNER_TEMP/coverage-smoke"
+          "$INSTALL_DIR/bin/llvm-profdata" merge -sparse "$RUNNER_TEMP/coverage-smoke.profraw" \
+            -o "$RUNNER_TEMP/coverage-smoke.profdata"
+          # Loader checks also catch missing LW/LLVM dependencies before upload.
+          for binary in "$INSTALL_DIR/bin/clang" "$INSTALL_DIR/bin/ld.eld" "$INSTALL_DIR/lib/libLW.so"; do
+            ldd "$binary" > "$LOG_DIR/$(basename "$binary").ldd.log"
+            cat "$LOG_DIR/$(basename "$binary").ldd.log"
+            if grep -q 'not found' "$LOG_DIR/$(basename "$binary").ldd.log"; then
+              echo "::error::Unresolved runtime dependency in $binary"
+              exit 1
+            fi
+          done
+
+      - name: Package toolchain
+        run: |
+          set -euo pipefail
+          tar -C "$GITHUB_WORKSPACE" -cJf eld-toolchain-ubuntu22-x86_64.tar.xz eld-toolchain
+          sha256sum eld-toolchain-ubuntu22-x86_64.tar.xz > eld-toolchain-ubuntu22-x86_64.tar.xz.sha256
+          du -h eld-toolchain-ubuntu22-x86_64.tar.xz
+
+      - name: Upload toolchain artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eld-toolchain-ubuntu22-x86_64
+          path: |
+            eld-toolchain-ubuntu22-x86_64.tar.xz
+            eld-toolchain-ubuntu22-x86_64.tar.xz.sha256
+          # The tarball is already compressed; recompressing it wastes runner CPU.
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload ELD diagnostics even after failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eld-toolchain-build-logs
+          path: |
+            ${{ env.LOG_DIR }}
+            ${{ env.BUILD_DIR }}/CMakeCache.txt
+            ${{ env.BUILD_DIR }}/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarize ELD SDK build
+        if: always()
+        run: |
+          {
+            echo '## ELD SDK build'
+            echo "- Job result: ${{ job.status }}"
+            echo "- LLVM ref: $LLVM_REF"
+            echo "- ELD ref: $ELD_REF"
+            echo '- Artifact: eld-toolchain-ubuntu22-x86_64 (LLVM SDK + ELD + runtime libraries)'
+            echo '- Diagnostics: eld-toolchain-build-logs'
+          } >> "$GITHUB_STEP_SUMMARY"

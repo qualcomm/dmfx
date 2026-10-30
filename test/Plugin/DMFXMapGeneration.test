@@ -1,0 +1,29 @@
+#---DMFXMapGeneration.test----- Binary Map Generation ---------#
+#BEGIN_COMMENT
+# Verifies that a .map.bin file produced by a real ld.eld link with
+# --dmfx is well-formed: it round-trips through DMFXPy's binary
+# reader and through the dmfx-query CLI without error, and reports
+# a sane header.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/Inputs/dmfx_input.c -o %t.o
+RUN: %link %t.o -L%dmfx_plugin_dir --plugin-config %p/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: readelf -h %t.out > /dev/null
+RUN: test -f %t.out.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_map_integrity.py --map-file %t.out.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py %t.out.map.bin --summary-only > %t.dmfxpy.txt
+RUN: %filecheck %s --check-prefix=PYMAP < %t.dmfxpy.txt
+RUN: %dmfx_query --map-file %t.out.map.bin > %t.query.txt
+RUN: %filecheck %s --check-prefix=QUERY < %t.query.txt
+
+PYMAP: MapHeader:
+PYMAP-NEXT: vendor_name: QuIC LLVM Hexagon Clang version
+PYMAP: map_file_major_minor_version: {{[0-9]+\.[0-9]+}}
+PYMAP: Strings:
+PYMAP-NEXT: count: {{[1-9][0-9]*}}
+PYMAP: OutputSection count: {{[1-9][0-9]*}}
+PYMAP: Symbol count: {{[1-9][0-9]*}}
+
+QUERY: Map Header
+#END_TEST

@@ -1,0 +1,24 @@
+#---SummarySearch.test----------- Summary Search Window ----------------#
+#BEGIN_COMMENT
+# Verifies Summary toolbar search controls open SearchWindow and populate
+# Symbols/Input Sections/Output Sections/Segments tables with correct matching
+# behavior for substring and wildcard-pattern searches.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/summary-search-probe %t.map.bin > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Summary search controls found
+CHECK: Empty search does not open SearchWindow
+CHECK: Search button opened SearchWindow
+CHECK: Search grid layout placement verified
+CHECK: Search table columns: symbols=9,input=9,output=11,segments=10
+CHECK: Search substring tooltip verified
+CHECK: Search substring case-insensitive verified
+CHECK: Search substring matches: symbols=1,input=0,output=0,segments=0
+CHECK: Search wildcard tooltip verified
+CHECK: Search wildcard case-sensitive verified
+CHECK: Search wildcard matches: symbols=0,input=0,output=0,segments=3
+CHECK: Summary search probe passed
+#END_TEST

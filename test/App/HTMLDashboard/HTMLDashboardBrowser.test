@@ -1,0 +1,15 @@
+#REQUIRES: html-dashboard-browser
+#---HTMLDashboardBrowser.test----- HTML Dashboard Browser Behavior -----#
+#BEGIN_COMMENT
+# Verifies generated HTML dashboards in a browser using edge-case and unit
+# scaling fixtures to exercise interactive dashboard behavior.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create edges %t.map.bin
+RUN: mkdir -p %t.work
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_browser.py --browser %html_dashboard_browser %t.work/dmfx_HTMLDashboardBrowser.test.tmp.map.bin_dashboard %t.work
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create units %t.map.bin
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.map.bin
+RUN: %python -B %testutils/check_html_dashboard_browser.py --browser %html_dashboard_browser %t.work/dmfx_HTMLDashboardBrowser.test.tmp.map.bin_dashboard %t.work
+#END_TEST

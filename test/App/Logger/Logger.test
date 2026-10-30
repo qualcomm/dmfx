@@ -1,0 +1,12 @@
+#---Logger.test----------------- Qt6 Logger Diagnostics ----------------#
+#BEGIN_COMMENT
+# Verifies Logger emits category-tagged Qt6 diagnostics with source context and
+# structured key/value fields for detailed errors.
+# Release builds suppress debug, info, and warning messages; other builds emit
+# all three. Critical diagnostics remain enabled in every build mode.
+#END_COMMENT
+#START_TEST
+RUN: %objroot/test/logger-probe | %filecheck %s
+#END_TEST
+
+CHECK: Logger probe passed

@@ -1,0 +1,24 @@
+#---DMFXFlagDetection.test----- --dmfx Flag Detection ---------#
+#BEGIN_COMMENT
+# Verifies that the DMFXPlugin universal plugin loads via --plugin-config,
+# and that binary map generation is correctly gated by the --dmfx flag:
+# no .map.bin is produced without the flag, and one is produced with it.
+#
+# NOTE: ld.eld is expected to emit "Warning: Unrecognized option `--dmfx'"
+# on stderr for both RUN lines below. This is a pre-existing ELD-core
+# diagnostic-ordering quirk: Linker::initializeTarget() calls
+# reportUnknownOptions() while processing the first input file, which
+# happens before plugin config is loaded and DMFXPlugin::Init() has a
+# chance to register --dmfx. The option is still correctly registered,
+# matched, and consumed later in the same link -- this warning is harmless
+# and not specific to this plugin, so it is not asserted against here.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/Inputs/dmfx_input.c -o %t.o
+RUN: %link %t.o -L%dmfx_plugin_dir --plugin-config %p/Inputs/dmfx.config -Map %t.noflag.map.txt -o %t.noflag.out
+RUN: ! test -f %t.noflag.out.map.bin
+RUN: %link %t.o -L%dmfx_plugin_dir --plugin-config %p/Inputs/dmfx.config --dmfx -Map %t.flag.map.txt -o %t.flag.out > %t.flag.log 2>&1
+RUN: test -f %t.flag.out.map.bin
+RUN: %python %testutils/check_contains.py %t.flag.log "Binary map file written:"
+#END_TEST

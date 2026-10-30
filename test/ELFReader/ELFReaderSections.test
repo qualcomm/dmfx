@@ -1,0 +1,9 @@
+#---ELFReaderSections.test------------------ ELF Reader Sections --------------------#
+#BEGIN_COMMENT
+# Verifies section names, indexes, addresses, sizes, types, flags, and metadata.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_reader_fixture.py %t.fixture.elf
+RUN: %dmfx_query --elf %t.fixture.elf > %t.query.txt
+RUN: %python %testutils/check_elf_reader_output.py sections %t.query.txt
+#END_TEST

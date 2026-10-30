@@ -1,0 +1,247 @@
+# Build the Qt modules used by DMFX against the same Ubuntu 22/libc++ ABI as
+# the ELD SDK. Package the install tree, never source/build-tree paths.
+# Both offscreen (headless CI) and XCB (installed GUI) plugins are required.
+name: Build OSS Qt Libraries
+
+on:
+  workflow_call:
+    inputs:
+      qt_ref:
+        description: Qt release tag or revision
+        required: false
+        default: v6.10.2
+        type: string
+    outputs:
+      artifact_name:
+        description: Uploaded Qt artifact
+        value: ${{ jobs.build.outputs.artifact_name }}
+  workflow_dispatch:
+    inputs:
+      qt_ref:
+        description: Qt release tag or revision
+        required: false
+        default: v6.10.2
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Ubuntu 22 x86_64 Qt
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash --noprofile --norc -Eeuxo pipefail {0}
+    timeout-minutes: 360
+    outputs:
+      artifact_name: qt6-ubuntu22-x86_64
+    env:
+      QT_REF: ${{ inputs.qt_ref || 'v6.10.2' }}
+      QT_SOURCE_DIR: ${{ github.workspace }}/qt
+      QT_BUILD_DIR: ${{ github.workspace }}/qt-build
+      QT_INSTALL_DIR: ${{ github.workspace }}/qt-install
+      LOG_DIR: /tmp/qt-logs
+      BUILD_JOBS: '2'
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Report Qt build environment
+        run: |
+          mkdir -p "$LOG_DIR"
+          echo "::group::Qt build environment"
+          echo "Requested Qt ref: $QT_REF"
+          echo "Source/build/install: $QT_SOURCE_DIR / $QT_BUILD_DIR / $QT_INSTALL_DIR"
+          echo "Building qtbase, qtcharts, qt5compat with libc++; jobs=$BUILD_JOBS"
+          cat /etc/os-release
+          uname -a
+          df -h "$GITHUB_WORKSPACE"
+          free -h
+          echo "::endgroup::"
+
+      - name: Install Qt build dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+            bison \
+            build-essential \
+            ca-certificates \
+            clang \
+            cmake \
+            flex \
+            git \
+            gperf \
+            libdbus-1-dev \
+            libegl1-mesa-dev \
+            libfontconfig1-dev \
+            libfreetype6-dev \
+            libgl1-mesa-dev \
+            libicu-dev \
+            libinput-dev \
+            libc++-dev \
+            libc++abi-dev \
+            libssl-dev \
+            libx11-dev \
+            libx11-xcb-dev \
+            libxcb-cursor-dev \
+            libxcb-glx0-dev \
+            libxcb-icccm4-dev \
+            libxcb-image0-dev \
+            libxcb-keysyms1-dev \
+            libxcb-randr0-dev \
+            libxcb-render-util0-dev \
+            libxcb-shape0-dev \
+            libxcb-shm0-dev \
+            libxcb-sync-dev \
+            libxcb-util-dev \
+            libxcb-xfixes0-dev \
+            libxcb-xinerama0-dev \
+            libxcb-xkb-dev \
+            libxext-dev \
+            libxfixes-dev \
+            libxi-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libxrandr-dev \
+            libxrender-dev \
+            libxtst-dev \
+            ninja-build \
+            perl \
+            pkg-config \
+            python3 \
+            python3-pip \
+            xz-utils \
+            zlib1g-dev \
+            zstd
+          python3 -m pip install --disable-pip-version-check 'cmake==3.31.10'
+          clang --version
+          cmake --version
+          ninja --version
+
+      - name: Checkout Qt
+        run: |
+          set -euo pipefail
+          # Use Qt's official GitHub mirrors for reliable hosted-runner transfer
+          # speeds; init-repository still checks out the superproject's exact SHAs.
+          git config --global url.https://github.com/qt/.insteadOf https://code.qt.io/qt/
+          git config --global --add url.https://github.com/qt/.insteadOf git://code.qt.io/qt/
+          # Fetching a ref explicitly supports release tags, branches, and SHAs.
+          git init "$QT_SOURCE_DIR"
+          git -C "$QT_SOURCE_DIR" remote add origin https://github.com/qt/qt5.git
+          git -C "$QT_SOURCE_DIR" fetch --depth 1 origin "$QT_REF"
+          git -C "$QT_SOURCE_DIR" checkout --detach FETCH_HEAD
+          cd "$QT_SOURCE_DIR"
+          # Resolve exactly these widget modules; optional QML/WebEngine
+          # dependencies would substantially increase hosted-runner time/disk use.
+          ./init-repository --module-subset=qtbase,qtcharts,qt5compat --no-resolve-deps --verbose \
+            2>&1 | tee "$LOG_DIR/checkout.log"
+          {
+            git log -1 --format='Qt superproject: %H (%cs) %s'
+            git submodule status
+            clang --version
+            cmake --version
+          } 2>&1 | tee "$LOG_DIR/source-versions.log"
+
+      - name: Configure Qt
+        run: |
+          set -euo pipefail
+          rm -rf "$QT_BUILD_DIR" "$QT_INSTALL_DIR"
+          mkdir -p "$QT_BUILD_DIR"
+          cd "$QT_BUILD_DIR"
+          "$QT_SOURCE_DIR/configure" \
+            -prefix "$QT_INSTALL_DIR" \
+            -release \
+            -opensource \
+            -confirm-license \
+            -nomake examples \
+            -nomake tests \
+            -xcb \
+            -opengl desktop \
+            -- \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_CXX_FLAGS=-stdlib=libc++ \
+            -DCMAKE_EXE_LINKER_FLAGS=-stdlib=libc++ \
+            -DCMAKE_SHARED_LINKER_FLAGS=-stdlib=libc++ \
+            -DCMAKE_MODULE_LINKER_FLAGS=-stdlib=libc++ \
+            -DCMAKE_INSTALL_RPATH:STRING='$ORIGIN;$ORIGIN/../lib' \
+            -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE \
+            -G Ninja \
+            2>&1 | tee "$LOG_DIR/configure.log"
+
+      - name: Build Qt
+        run: |
+          set -euo pipefail
+          cmake --build "$QT_BUILD_DIR" --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$LOG_DIR/build.log"
+
+      - name: Install Qt
+        run: |
+          set -euo pipefail
+          cmake --install "$QT_BUILD_DIR" --verbose \
+            2>&1 | tee "$LOG_DIR/install.log"
+          test -f "$QT_INSTALL_DIR/lib/cmake/Qt6/Qt6Config.cmake"
+          test -f "$QT_INSTALL_DIR/lib/cmake/Qt6Charts/Qt6ChartsConfig.cmake"
+          test -f "$QT_INSTALL_DIR/lib/cmake/Qt6Core5Compat/Qt6Core5CompatConfig.cmake"
+          test -f "$QT_INSTALL_DIR/plugins/platforms/libqoffscreen.so"
+          test -f "$QT_INSTALL_DIR/plugins/platforms/libqxcb.so"
+          test -f "$QT_INSTALL_DIR/lib/cmake/Qt6OpenGLWidgets/Qt6OpenGLWidgetsConfig.cmake"
+          cp "$LOG_DIR/source-versions.log" "$QT_INSTALL_DIR/BUILD-METADATA.txt"
+
+      - name: Validate Qt runtime dependencies
+        run: |
+          export LD_LIBRARY_PATH="$QT_INSTALL_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          for plugin in libqoffscreen.so libqxcb.so; do
+            ldd "$QT_INSTALL_DIR/plugins/platforms/$plugin" > "$LOG_DIR/$plugin.ldd.log"
+            cat "$LOG_DIR/$plugin.ldd.log"
+            if grep -q 'not found' "$LOG_DIR/$plugin.ldd.log"; then
+              echo "::error::Unresolved Qt runtime dependency in $plugin"
+              exit 1
+            fi
+          done
+          du -sh "$QT_INSTALL_DIR"
+
+      - name: Package Qt
+        run: |
+          set -euo pipefail
+          tar -C "$GITHUB_WORKSPACE" -cJf qt6-ubuntu22-x86_64.tar.xz qt-install
+          sha256sum qt6-ubuntu22-x86_64.tar.xz > qt6-ubuntu22-x86_64.tar.xz.sha256
+          du -h qt6-ubuntu22-x86_64.tar.xz
+
+      - name: Upload Qt artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qt6-ubuntu22-x86_64
+          path: |
+            qt6-ubuntu22-x86_64.tar.xz
+            qt6-ubuntu22-x86_64.tar.xz.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Qt diagnostics even after failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qt-build-logs
+          path: |
+            ${{ env.LOG_DIR }}
+            ${{ env.QT_BUILD_DIR }}/CMakeCache.txt
+            ${{ env.QT_BUILD_DIR }}/CMakeFiles/CMakeConfigureLog.yaml
+            ${{ env.QT_BUILD_DIR }}/config.summary
+            ${{ env.QT_BUILD_DIR }}/qtbase/config.summary
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarize Qt build
+        if: always()
+        run: |
+          {
+            echo '## Qt library build'
+            echo "- Job result: ${{ job.status }}"
+            echo "- Qt ref: $QT_REF"
+            echo '- Modules: qtbase, qtcharts, qt5compat; plugins: offscreen, XCB'
+            echo '- Artifact: qt6-ubuntu22-x86_64; diagnostics: qt-build-logs'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,35 @@
+#---GnuMapToBinaryConverter.test--- GNU ld.bfd map conversion --------#
+#BEGIN_COMMENT
+# Generates a GNU ld.bfd map, converts it to the shared Bitsery schema,
+# and validates CLI/query behavior for GNU map input.
+#END_COMMENT
+#START_TEST
+RUN: %objroot/test/gnu-map-to-binary-converter-test
+RUN: %dmfx_query --help | %filecheck %s --check-prefix=HELP
+RUN: %text2binarymap --help | %filecheck %s --check-prefix=TOOL-HELP
+RUN: printf 'GNU ld (GNU Binutils) 2.42\nLinker script and memory map\n\nLOAD libsample.a(member.o)\n\n.text 0x1000 0x10\n .text.part 0x1000 0x10 libsample.a(member.o)\n                0x1000                function_one\n' > %t.gnu.map
+RUN: %text2binarymap --gnu-map %t.gnu.map > %t.gnu.tool.out 2> %t.gnu.tool.err
+RUN: test -f %t.gnu.map.bin
+RUN: %filecheck %s --check-prefix=GNU-TOOL-OUTPUT < %t.gnu.tool.out
+RUN: %filecheck %s --check-prefix=GNU-INFO < %t.gnu.tool.err
+RUN: %dmfx_query --gnu-map %t.gnu.map --summary-only > %t.gnu.out 2> %t.gnu.err
+RUN: %filecheck %s --check-prefix=GNU-INFO < %t.gnu.err
+RUN: %filecheck %s --check-prefix=GNU-CONVERTED < %t.gnu.out
+RUN: %dmfx_query --map-file %t.gnu.map.bin --summary-only | %filecheck %s --check-prefix=GNU-BINARY
+
+HELP: --gnu-map <path>   Convert and inspect a GNU ld.bfd map.
+TOOL-HELP: Usage: text2binarymap [--text-map <path> | --gnu-map <path>] [-o <path>]
+GNU-TOOL-OUTPUT: GnuMapToBinaryConverter.test.tmp.gnu.map.bin
+#END_TEST
+
+GNU-INFO: Info: MapHeader fields unavailable in GNU ld.bfd maps were left empty:
+GNU-INFO: Info: Complete Segment records are unavailable in GNU ld.bfd maps; segments were left empty
+GNU-INFO: Info: CommonSymbol and Trampoline records are unavailable in GNU ld.bfd maps and were left empty
+
+GNU-CONVERTED: gnu_map_option
+GNU-CONVERTED-SAME: GnuMapToBinaryConverter.test.tmp.gnu.map
+GNU-CONVERTED: output_section_count        : 2
+
+GNU-BINARY: map_file_option
+GNU-BINARY-SAME: GnuMapToBinaryConverter.test.tmp.gnu.map.bin
+GNU-BINARY: output_section_count        : 2

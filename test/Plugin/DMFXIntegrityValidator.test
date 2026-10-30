@@ -1,0 +1,8 @@
+#---DMFXIntegrityValidator.test--- DMFX Integrity Validator ---------#
+#BEGIN_COMMENT
+# Verifies the DMFX bitsery integrity checker catches structural issues.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_map_integrity.py --self-test
+#END_TEST
+

@@ -1,0 +1,21 @@
+#---DMFXMapHeaderCommandLineClamp.test--- Header Command Line Clamp ---#
+#BEGIN_COMMENT
+# Verifies plugin map generation remains readable when the linker command line
+# is very long, and that linker_command_line stores the complete command line.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/Inputs/dmfx_input.c -o %t.o
+RUN: %link %t.o -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/1 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/2 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/3 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/4 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/5 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/6 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/7 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/8 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/9 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/10 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/11 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/12 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/13 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/14 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/15 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/16 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/17 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/18 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/19 -L/very/long/nonexistent/search/path/for/dmfx/header/overflow/check/20 -L%dmfx_plugin_dir --plugin-config %p/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: test -f %t.out.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_linker_command_line_clamp.py %t.out.map.bin --token "overflow/check/20" --min-length 1001 > %t.len.out
+RUN: %filecheck %s --check-prefix=LEN < %t.len.out
+RUN: %dmfx_query --map-file %t.out.map.bin --summary-only > %t.query.out
+RUN: %filecheck %s --check-prefix=QUERY < %t.query.out
+
+LEN: linker_command_line_length: {{[1-9][0-9][0-9][0-9]+}}
+LEN: has_tail_token: 1
+QUERY: output_section_count        : {{[1-9][0-9]*}}
+QUERY: input_section_count         : {{[1-9][0-9]*}}
+QUERY: resolved_symbol_count       : {{[1-9][0-9]*}}
+#END_TEST

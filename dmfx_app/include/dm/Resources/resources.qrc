@@ -1,0 +1,47 @@
+<!DOCTYPE RCC><RCC version="1.0">
+    <qresource prefix="/">
+        <file>HTMLDashboard/dashboard.css</file>
+        <file>HTMLDashboard/dashboard.js</file>
+        <file>StyleSheets/memory_layout.qss</file>
+        <file>StyleSheets/stylesheet.qss</file>
+        <file>StyleSheets/tableview_dark.qss</file>
+        <file>StyleSheets/linker_script_file_dark.qss</file>
+        <file>Icons/decimal_toggle_off.png</file>
+        <file>Icons/dmfx_icon.png</file>
+        <file>Icons/dmfx_logo.png</file>
+        <file>Icons/dmfx_logo_dark.png</file>
+        <file>Icons/export.png</file>
+        <file>Icons/help.png</file>
+        <file>Icons/quit.png</file>
+        <file>Icons/hex_toggle_on.png</file>
+        <file>Icons/home.png</file>
+        <file>Icons/open.png</file>
+        <file>Icons/save.png</file>
+        <file>Icons/preferences.png</file>
+        <file>Icons/inference.png</file>
+        <file>Icons/search.png</file>
+        <file>Icons/unmatched_rules.png</file>
+        <file>Icons/ProMode.png</file>
+        <file>Icons/GUIMode.png</file>
+        <file>Icons/remove_item.png</file>
+        <file>Icons/update_view.png</file>
+        <file>Icons/symbols_mode.png</file>
+        <file>Icons/sections_mode.png</file>
+        <file>Icons/json_view.png</file>
+        <file>Icons/clear_excluded.png</file>
+        <file>Icons/linker_script_hierarchy.png</file>
+        <file>Icons/forwardflow.png</file>
+        <file>Icons/backflow.png</file>
+        <file>Icons/arrow_expanded.png</file>
+        <file>Icons/arrow_collapsed.png</file>
+        <file>Icons/log.png</file>
+        <file>Icons/show_padding.png</file>
+        <file>Icons/hide_padding.png</file>
+        <file>Icons/clear_item_selection.png</file>
+        <file>Icons/archive_usage.png</file>
+        <file>Icons/cref.png</file>
+        <file>Icons/live_edges.png</file>
+        <file>Icons/section_references.png</file>
+        <file>Icons/symbol_references.png</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,12 @@
+#---DMFXLinkerScriptFiles.test--- DMFX linker script file records ---------#
+#BEGIN_COMMENT
+# Verifies that DMFXPlugin records the root linker script and nested INCLUDE
+# files, including the resolved path and source contents, in the Bitsery map.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/Inputs/1.c -o %t.o
+RUN: %link %t.o -L%p/Inputs -T=%p/Inputs/script.t -L%dmfx_plugin_dir --plugin-config %p/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: test -f %t.out.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_linker_script_files.py %t.out.map.bin %p/Inputs
+#END_TEST

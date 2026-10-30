@@ -1,0 +1,13 @@
+#---ELFTypes.test------------------ DMFXPy ELF Types --------------------#
+#BEGIN_COMMENT
+# Verifies recording and reading all ELF type and flag lookup maps.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_elf_types.py --create %t.mapfile.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_elf_types.py %t.mapfile.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %srcroot/dmfx_plugin/dmfx.py --summary-only %t.mapfile.bin > %t.dmfx.txt
+RUN: %python %testutils/check_contains.py %t.dmfx.txt "  elf_section_types count: 17"
+RUN: %python %testutils/check_contains.py %t.dmfx.txt "  elf_segment_types count: 18"
+RUN: %python %testutils/check_contains.py %t.dmfx.txt "  elf_section_flags count: 6"
+RUN: %python %testutils/check_contains.py %t.dmfx.txt "  elf_segment_flags count: 5"
+#END_TEST

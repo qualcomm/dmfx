@@ -1,0 +1,26 @@
+#---SegmentInfo.test--------------- DMFX Segment Recording --------------#
+#BEGIN_COMMENT
+# Verifies DMFXPlugin records script-defined segment mappings correctly by
+# generating a real binary map and validating:
+#  - Segments table view content and click filtering
+#  - dmfx-query segment records
+#  - DMFXPy segment APIs
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -c %p/Inputs/1.c -o %t.o
+RUN: %link %t.o -T %p/Inputs/script.t --force-dynamic -L%dmfx_plugin_dir --plugin-config %srcroot/test/Plugin/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: test -f %t.out.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/segment-info-probe %t.out.map.bin > %t.ui.txt
+RUN: %filecheck %s --check-prefix=UI < %t.ui.txt
+RUN: %dmfx_query --map-file %t.out.map.bin > %t.query.txt
+RUN: %python %testutils/check_segment_info.py check-dmfx-query %t.query.txt
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_segment_info.py check-python-api %t.out.map.bin
+
+UI: Segments table contains: A,B
+UI: Segment A type: LOAD
+UI: Segment B type: DYNAMIC
+UI: Segment B click filtered output sections: .dynamic
+UI: Dynamic output section segments: A,B
+UI: Segment info probe passed
+#END_TEST

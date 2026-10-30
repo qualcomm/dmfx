@@ -1,0 +1,9 @@
+#---ELFReaderCounts.test------------------ ELF Reader Counts --------------------#
+#BEGIN_COMMENT
+# Verifies a deterministic ELF-only input populates all shared MapData ELF views.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_reader_fixture.py %t.fixture.elf
+RUN: %dmfx_query --elf %t.fixture.elf --summary-only > %t.summary.txt
+RUN: %python %testutils/check_elf_reader_output.py counts %t.summary.txt
+#END_TEST

@@ -1,0 +1,31 @@
+#---ArchiveViews.test------------- App/query views with --archive -------#
+#BEGIN_COMMENT
+# Verifies static archive (.a) input support end-to-end:
+# - dmfx help exposes --archive
+# - dmfx-query reads archive-derived map records
+# - input-analysis tree shows archive/member paths
+# - symbols/output-section views show correct archive/member mappings
+#END_COMMENT
+#START_TEST
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --help > %t.dmfx.help
+RUN: %python %testutils/check_contains.py %t.dmfx.help "--archive <path>"
+RUN: %dmfx_query --help > %t.query.help
+RUN: %python %testutils/check_contains.py %t.query.help "--archive <path>"
+RUN: %python %testutils/make_archive_reader_fixture.py %t.libsample.a
+RUN: %dmfx_query --archive %t.libsample.a --summary-only > %t.query.out
+RUN: %python %testutils/check_contains.py %t.query.out "output_section_count        : 4"
+RUN: %python %testutils/check_contains.py %t.query.out "input_table_record_count    : 2"
+RUN: %python %testutils/check_contains.py %t.query.out "input_section_count         : 8"
+RUN: %python %testutils/check_contains.py %t.query.out "resolved_symbol_count       : 8"
+RUN: %dmfx_query --map-file %t.libsample.a --summary-only > %t.query-map-file.out
+RUN: %python %testutils/check_contains.py %t.query-map-file.out "output_section_count        : 4"
+RUN: %python %testutils/check_contains.py %t.query-map-file.out "resolved_symbol_count       : 8"
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --archive %t.libsample.a --input-analysis --dump-input-analysis-tree > %t.tree.out
+RUN: %python %testutils/check_contains.py %t.tree.out "libsample.a"
+RUN: %python %testutils/check_contains.py %t.tree.out "  alpha.o"
+RUN: %python %testutils/check_contains.py %t.tree.out "  beta.o"
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/symbols-view-probe %t.libsample.a 8 bss_buffer 32 0x404000 OBJECT .bss alpha.o ArchiveViews.test.tmp.libsample.a > %t.symbols.out
+RUN: %python %testutils/check_contains.py %t.symbols.out "bss_buffer|32|0x404000|OBJECT|Global|.bss|.bss|alpha.o|ArchiveViews.test.tmp.libsample.a"
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/output-section-symbols-probe %t.libsample.a > %t.output-section.out
+RUN: %python %testutils/check_contains.py %t.output-section.out "Output section symbols probe passed"
+#END_TEST

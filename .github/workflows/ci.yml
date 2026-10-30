@@ -1,0 +1,439 @@
+# Reusable producers run in parallel and publish checksum-verified dependency
+# install trees. Build/test/package DMFX only after both artifacts are available.
+# Do not use distro LLVM here: its libstdc++ ABI differs from libc++ Qt/ELD.
+name: OSS CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - .github/workflows/buildQt.yml
+      - .github/workflows/buildQtUbuntu24.yml
+      - .github/workflows/ci-win.yml
+      - .github/workflows/ci.yml
+      - .github/workflows/docs.yml
+      - .github/workflows/packageUbuntu24.yml
+      - .github/workflows/sanitize.yml
+  workflow_dispatch:
+    inputs:
+      llvm_ref:
+        description: LLVM revision used for the ELD toolchain
+        required: false
+        default: main
+        type: string
+      eld_ref:
+        description: Qualcomm ELD revision used for the toolchain
+        required: false
+        default: main
+        type: string
+      qt_ref:
+        description: Qt release tag or revision
+        required: false
+        default: v6.10.2
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eld-tools:
+    name: Build ELD toolchain
+    uses: ./.github/workflows/eldTools.yml
+    with:
+      llvm_ref: ${{ inputs.llvm_ref || 'main' }}
+      eld_ref: ${{ inputs.eld_ref || 'main' }}
+
+  qt:
+    name: Build Qt libraries
+    uses: ./.github/workflows/qt.yml
+    with:
+      qt_ref: ${{ inputs.qt_ref || 'v6.10.2' }}
+
+  build:
+    name: Build, test, and package DMFX
+    needs:
+      - eld-tools
+      - qt
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:22.04
+    defaults:
+      run:
+        # Trace each command and retain the real exit status through log pipelines.
+        shell: bash --noprofile --norc -Eeuxo pipefail {0}
+    timeout-minutes: 180
+    env:
+      BUILD_DIR: ${{ github.workspace }}/build
+      DEPS_DIR: ${{ github.workspace }}/deps
+      INSTALL_DIR: ${{ github.workspace }}/dmfx-install
+      TOOLCHAIN_DIR: ${{ github.workspace }}/deps/eld-toolchain
+      QT_DIR: ${{ github.workspace }}/deps/qt-install
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      QT_QPA_PLATFORM: offscreen
+      LOG_DIR: /tmp/dmfx-oss-logs
+      BUILD_JOBS: '2'
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Report DMFX build environment
+        run: |
+          mkdir -p "$LOG_DIR"
+          echo "::group::OSS CI environment"
+          echo "Dependency artifacts: ${{ needs.eld-tools.outputs.artifact_name }} / ${{ needs.qt.outputs.artifact_name }}"
+          echo "Build/install directories: $BUILD_DIR / $INSTALL_DIR"
+          echo "Qt/ELD prefixes: $QT_DIR / $TOOLCHAIN_DIR"
+          echo "All C++ components use libc++; build jobs=$BUILD_JOBS"
+          cat /etc/os-release
+          uname -a
+          df -h "$GITHUB_WORKSPACE"
+          free -h
+          echo "::endgroup::"
+
+      - name: Install system dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            ccache \
+            git \
+            libdbus-1-3 \
+            libegl1 \
+            libfontconfig1 \
+            libfreetype6 \
+            libgl1 \
+            libicu-dev \
+            libinput10 \
+            libc++-dev \
+            libc++abi-dev \
+            libssl-dev \
+            libx11-6 \
+            libx11-xcb1 \
+            libxcb-cursor0 \
+            libxcb-glx0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-randr0 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-shm0 \
+            libxcb-sync1 \
+            libxcb-util1 \
+            libxcb-xfixes0 \
+            libxcb-xinerama0 \
+            libxcb-xkb1 \
+            libxext6 \
+            libxfixes3 \
+            libxi6 \
+            libxkbcommon-x11-0 \
+            libxkbcommon0 \
+            libxrandr2 \
+            libxrender1 \
+            libxtst6 \
+            ninja-build \
+            pkg-config \
+            xz-utils \
+            zstd
+
+      - name: Checkout DMFX
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install 'cmake==3.31.10' coverage lit pybind11 PyYAML
+          python --version
+          cmake --version
+          ninja --version
+          python -m pip list
+
+      - name: Install Bitsery headers
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v5.2.5 https://github.com/fraillt/bitsery.git "$RUNNER_TEMP/bitsery"
+          mkdir -p /opt/bitsery
+          cp -R "$RUNNER_TEMP/bitsery/include" /opt/bitsery/include
+          test -f /opt/bitsery/include/bitsery/bitsery.h
+
+      - name: Download ELD toolchain
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: ${{ needs.eld-tools.outputs.artifact_name }}
+          path: ${{ runner.temp }}/eld-artifact
+
+      - name: Download Qt libraries
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: ${{ needs.qt.outputs.artifact_name }}
+          path: ${{ runner.temp }}/qt-artifact
+
+      - name: Extract dependency artifacts
+        run: |
+          set -euo pipefail
+          rm -rf "$DEPS_DIR"
+          mkdir -p "$DEPS_DIR"
+          # Tar preserves executable modes and symlinks, unlike uploading an
+          # unpacked SDK. Reject corrupted archives before extracting them.
+          (cd "$RUNNER_TEMP/eld-artifact" && sha256sum --check eld-toolchain-ubuntu22-x86_64.tar.xz.sha256)
+          (cd "$RUNNER_TEMP/qt-artifact" && sha256sum --check qt6-ubuntu22-x86_64.tar.xz.sha256)
+          tar -xJf "$RUNNER_TEMP/eld-artifact/eld-toolchain-ubuntu22-x86_64.tar.xz" -C "$DEPS_DIR"
+          tar -xJf "$RUNNER_TEMP/qt-artifact/qt6-ubuntu22-x86_64.tar.xz" -C "$DEPS_DIR"
+          test -x "$TOOLCHAIN_DIR/bin/hexagon-clang"
+          test -x "$TOOLCHAIN_DIR/bin/ld.eld"
+          test -d "$TOOLCHAIN_DIR/include/ELD/PluginAPI"
+          test -e "$TOOLCHAIN_DIR/lib/libLW.so"
+          test -f "$TOOLCHAIN_DIR/lib/cmake/llvm/LLVMConfig.cmake"
+          for tool in clang clang++ llvm-config llvm-ar llvm-profdata llvm-cov FileCheck; do
+            test -x "$TOOLCHAIN_DIR/bin/$tool"
+          done
+          test -f "$QT_DIR/lib/cmake/Qt6/Qt6Config.cmake"
+          test -f "$QT_DIR/plugins/platforms/libqoffscreen.so"
+          test -f "$QT_DIR/plugins/platforms/libqxcb.so"
+          cat "$TOOLCHAIN_DIR/BUILD-METADATA.txt" "$QT_DIR/BUILD-METADATA.txt" \
+            | tee "$LOG_DIR/dependency-metadata.log"
+          echo "$TOOLCHAIN_DIR/bin" >> "$GITHUB_PATH"
+          echo "$QT_DIR/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$TOOLCHAIN_DIR/lib:$QT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+          echo "QT_PLUGIN_PATH=$QT_DIR/plugins" >> "$GITHUB_ENV"
+          echo "QT_QPA_PLATFORM_PLUGIN_PATH=$QT_DIR/plugins/platforms" >> "$GITHUB_ENV"
+
+      - name: Validate dependency SDKs and C++ ABI
+        run: |
+          "$TOOLCHAIN_DIR/bin/clang" --version
+          "$TOOLCHAIN_DIR/bin/llvm-config" --version --host-target --libdir
+          test "$("$TOOLCHAIN_DIR/bin/hexagon-clang" -print-target-triple)" = hexagon-unknown-none-elf
+          for binary in "$TOOLCHAIN_DIR/lib/libLW.so" "$QT_DIR/lib/libQt6Core.so"; do
+            ldd "$binary" > "$LOG_DIR/$(basename "$binary").ldd.log"
+            cat "$LOG_DIR/$(basename "$binary").ldd.log"
+            if grep -q 'not found' "$LOG_DIR/$(basename "$binary").ldd.log"; then
+              echo "::error::Dependency SDK has an unresolved runtime: $binary"
+              exit 1
+            fi
+            grep -F 'libc++.so' "$LOG_DIR/$(basename "$binary").ldd.log"
+          done
+
+      - name: Restore compiler cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: dmfx-oss-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            dmfx-oss-${{ runner.os }}-
+
+      - name: Configure DMFX
+        run: |
+          set -euo pipefail
+          # Compiler, SDK libraries, FileCheck, and coverage tools must all come
+          # from the same producer. Falling back to system LLVM hides ABI errors.
+          HOST_CLANG="$TOOLCHAIN_DIR/bin/clang"
+          HOST_CLANGXX="$TOOLCHAIN_DIR/bin/clang++"
+          rm -rf "$BUILD_DIR" "$INSTALL_DIR"
+          mkdir -p "$CCACHE_DIR"
+          ccache --zero-stats
+          ccache --set-config max_size=5G
+          cmake --log-level=VERBOSE -S "$GITHUB_WORKSPACE" -B "$BUILD_DIR" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" \
+            -DCMAKE_PREFIX_PATH="$QT_DIR" \
+            -DQT_INSTALL_LOCATION="$QT_DIR" \
+            -DTOOLCHAIN_PATH="$TOOLCHAIN_DIR" \
+            -DLLVM_DIR="$TOOLCHAIN_DIR/lib/cmake/llvm" \
+            -DFILECHECK_EXECUTABLE="$TOOLCHAIN_DIR/bin/FileCheck" \
+            -DDMFX_PLUGIN_FLAVOR=OSS \
+            -DDMFXQT_ENABLE_LLVM_COV=ON \
+            -DCMAKE_C_COMPILER="$HOST_CLANG" \
+            -DCMAKE_CXX_COMPILER="$HOST_CLANGXX" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS=-stdlib=libc++ \
+            -DCMAKE_EXE_LINKER_FLAGS=-stdlib=libc++ \
+            -DCMAKE_SHARED_LINKER_FLAGS=-stdlib=libc++ \
+            -DCMAKE_MODULE_LINKER_FLAGS=-stdlib=libc++ \
+            2>&1 | tee "$LOG_DIR/configure.log"
+
+      - name: Build DMFX
+        run: |
+          set -euo pipefail
+          cmake --build "$BUILD_DIR" --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$LOG_DIR/build.log"
+          ccache --show-stats
+
+      - name: Run tests and coverage summary
+        run: |
+          set -euo pipefail
+          cmake --build "$BUILD_DIR" --target check-dmfx dmfx-coverage-report --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$BUILD_DIR/dmfx-test-coverage.log"
+
+      - name: Run LLVM source coverage
+        run: |
+          set -euo pipefail
+          cmake --build "$BUILD_DIR" --target dmfx-llvm-cov --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$BUILD_DIR/dmfx-llvm-cov.log"
+
+      - name: Run Python source coverage
+        run: |
+          set -euo pipefail
+          cmake --build "$BUILD_DIR" --target dmfx-python-cov --parallel "$BUILD_JOBS" --verbose \
+            2>&1 | tee "$BUILD_DIR/dmfx-python-cov.log"
+
+      - name: Install DMFX
+        run: |
+          set -euo pipefail
+          cmake --install "$BUILD_DIR" --verbose \
+            2>&1 | tee "$LOG_DIR/install.log"
+          # CMake's binary dependency scan cannot see libraries loaded later by
+          # plugins (notably Qt6XcbQpa). Bundle all built Qt shared libraries,
+          # preserving their SONAME symlinks, rather than testing against QT_DIR.
+          shopt -s nullglob
+          qt_libraries=("$QT_DIR"/lib/libQt6*.so*)
+          test "${#qt_libraries[@]}" -gt 0
+          cp -a "${qt_libraries[@]}" "$INSTALL_DIR/app/lib/"
+
+      - name: Verify DMFX installation
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          plugin_modules=("$INSTALL_DIR"/plugin/lib/OSS/DMFXPy*.so)
+          test -e "$INSTALL_DIR/plugin/lib/OSS/libDMFXPlugin.so"
+          test "${#plugin_modules[@]}" -eq 1
+          test -x "$INSTALL_DIR/app/bin/dmfx"
+          test -x "$INSTALL_DIR/app/bin/dmfx-query"
+          test -x "$INSTALL_DIR/app/bin/text2binarymap"
+          test -f "$INSTALL_DIR/app/bin/qt.conf"
+          test -f "$INSTALL_DIR/app/bin/plugins/platforms/libqoffscreen.so"
+          test -f "$INSTALL_DIR/app/bin/plugins/platforms/libqxcb.so"
+          env -i \
+            HOME="$HOME" \
+            PATH=/usr/bin:/bin \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            QT_QPA_PLATFORM=offscreen \
+            "$INSTALL_DIR/app/bin/dmfx" --help > "$LOG_DIR/installed-dmfx-help.log"
+          env -i \
+            HOME="$HOME" \
+            PATH=/usr/bin:/bin \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            "$INSTALL_DIR/app/bin/dmfx-query" --help > "$LOG_DIR/installed-query-help.log"
+          env LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            ldd "$INSTALL_DIR/app/bin/plugins/platforms/libqxcb.so" > "$BUILD_DIR/dmfx-qxcb-ldd.log"
+          if grep -q 'not found' "$BUILD_DIR/dmfx-qxcb-ldd.log"; then
+            cat "$BUILD_DIR/dmfx-qxcb-ldd.log"
+            exit 1
+          fi
+          env LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            ldd "$INSTALL_DIR/app/bin/dmfx" > "$BUILD_DIR/dmfx-install-ldd.log"
+          if grep -q 'not found' "$BUILD_DIR/dmfx-install-ldd.log"; then
+            cat "$BUILD_DIR/dmfx-install-ldd.log"
+            exit 1
+          fi
+          awk '/libQt6/ { print $3 }' "$BUILD_DIR/dmfx-install-ldd.log" "$BUILD_DIR/dmfx-qxcb-ldd.log" \
+            > "$BUILD_DIR/dmfx-qt-ldd.log"
+          # Every Qt dependency, not merely one, must resolve to the installed
+          # application. A mixed build/install Qt runtime is not a valid bundle.
+          test -s "$BUILD_DIR/dmfx-qt-ldd.log"
+          while IFS= read -r library; do
+            case "$library" in
+              "$INSTALL_DIR/app/"*) ;;
+              *) echo "::error::Qt dependency escaped the install tree: $library"; exit 1 ;;
+            esac
+          done < "$BUILD_DIR/dmfx-qt-ldd.log"
+          # Import the installed Python module, not the build-tree extension.
+          env PYTHONPATH="$INSTALL_DIR/plugin/lib/OSS" \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            python -c 'import DMFXPy; print("Installed DMFXPy:", DMFXPy.__file__)'
+
+      - name: Verify installed application with test data
+        run: |
+          set -euo pipefail
+          SMOKE_TEXT_MAP="$BUILD_DIR/test/App/Output/TextMapToBinaryConverter.test.tmp.map"
+          test -f "$SMOKE_TEXT_MAP"
+          env -i \
+            HOME="$HOME" \
+            PATH=/usr/bin:/bin \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            "$INSTALL_DIR/app/bin/text2binarymap" \
+            --text-map "$SMOKE_TEXT_MAP" \
+            -o "$BUILD_DIR/dmfx-ci-smoke.map.bin"
+          env -i \
+            HOME="$HOME" \
+            PATH=/usr/bin:/bin \
+            LD_LIBRARY_PATH="$INSTALL_DIR/app/lib:$TOOLCHAIN_DIR/lib" \
+            QT_QPA_PLATFORM=offscreen \
+            "$INSTALL_DIR/app/bin/dmfx" \
+            --map-file "$BUILD_DIR/dmfx-ci-smoke.map.bin" \
+            --input-analysis \
+            --dump-input-analysis-tree \
+            > "$BUILD_DIR/dmfx-install-tree.log"
+          grep -q libsample.a "$BUILD_DIR/dmfx-install-tree.log"
+
+      - name: Package DMFX artifact
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dmfx-oss-bundle"
+          cp -a "$INSTALL_DIR" "$GITHUB_WORKSPACE/dmfx-oss-bundle/dmfx"
+          cp -a "$TOOLCHAIN_DIR" "$GITHUB_WORKSPACE/dmfx-oss-bundle/eld-toolchain"
+          shopt -s nullglob
+          logs=("$BUILD_DIR"/dmfx-*.log)
+          if (( ${#logs[@]} )); then
+            cp "${logs[@]}" "$GITHUB_WORKSPACE/dmfx-oss-bundle/"
+          fi
+          cat > "$GITHUB_WORKSPACE/dmfx-oss-bundle/setup-env.sh" <<'EOF'
+          #!/usr/bin/env bash
+          bundle_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          export PATH="$bundle_dir/dmfx/app/bin:$bundle_dir/eld-toolchain/bin:$PATH"
+          export LD_LIBRARY_PATH="$bundle_dir/dmfx/app/lib:$bundle_dir/eld-toolchain/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export PYTHONPATH="$bundle_dir/dmfx/plugin/lib/OSS${PYTHONPATH:+:$PYTHONPATH}"
+          EOF
+          chmod +x "$GITHUB_WORKSPACE/dmfx-oss-bundle/setup-env.sh"
+          tar -C "$GITHUB_WORKSPACE" -cJf dmfx-oss-ubuntu22-x86_64.tar.xz dmfx-oss-bundle
+          sha256sum dmfx-oss-ubuntu22-x86_64.tar.xz > dmfx-oss-ubuntu22-x86_64.tar.xz.sha256
+          du -h dmfx-oss-ubuntu22-x86_64.tar.xz
+
+      - name: Upload DMFX artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dmfx-oss-ubuntu22-x86_64
+          path: |
+            dmfx-oss-ubuntu22-x86_64.tar.xz
+            dmfx-oss-ubuntu22-x86_64.tar.xz.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dmfx-oss-coverage
+          path: |
+            ${{ env.LOG_DIR }}
+            ${{ env.BUILD_DIR }}/CMakeCache.txt
+            ${{ env.BUILD_DIR }}/CMakeFiles/CMakeConfigureLog.yaml
+            ${{ env.BUILD_DIR }}/dmfx-*.log
+            ${{ env.BUILD_DIR }}/dmfx-*-cov.log
+            ${{ env.BUILD_DIR }}/dmfx-test-coverage.log
+            ${{ env.BUILD_DIR }}/test/llvm-cov
+            ${{ env.BUILD_DIR }}/test/python-cov
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarize OSS CI result
+        if: always()
+        run: |
+          {
+            echo '## DMFX OSS CI'
+            echo "- Job result: ${{ job.status }}"
+            echo '- Compiler/LLVM/ELD: downloaded libc++ SDK; Qt: qtbase, qtcharts, qt5compat'
+            echo '- Checks: lit tests, LLVM/Python coverage, installed tools, Qt loader paths, DMFXPy import'
+            echo '- Package: dmfx-oss-ubuntu22-x86_64; logs and coverage: dmfx-oss-coverage'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,54 @@
+#---InvalidInputDiagnostics.test-------- Fatal Input Diagnostics --------#
+#BEGIN_COMMENT
+# Verifies dmfx identifies the option and distinguishes missing input files
+# from invalid or unreadable content for every supported input format.
+#END_COMMENT
+# RC: exit_code=1
+# ELF-INVALID: CRITICAL [dmfx.critical] DMFX[InputFileInvalid] Input file is invalid or unreadable. | option=--elf | path={{.*}}.invalid.elf
+#START_TEST
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.missing.out --stderr %t.missing.err --result %t.missing.rc -- %dmfx --map-file %t.missing.map.bin
+RUN: %filecheck --match-full-lines --check-prefix=RC %s < %t.missing.rc
+RUN: %python %testutils/check_contains.py %t.missing.err "CRITICAL [dmfx.critical] DMFX[InputFileNotFound] Input file was not found. | option=--map-file | path=%t.missing.map.bin"
+
+RUN: printf 'not-a-bitsery-map\n' > %t.invalid.map.bin
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.invalid.out --stderr %t.invalid.err --result %t.invalid.rc -- %dmfx --map-file %t.invalid.map.bin
+RUN: %filecheck --match-full-lines --check-prefix=RC %s < %t.invalid.rc
+RUN: %python %testutils/check_contains.py %t.invalid.err "CRITICAL [dmfx.critical] DMFX[InputFileInvalid] Input file is invalid or unreadable. | option=--map-file | path=%t.invalid.map.bin"
+
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.archive-missing.out --stderr %t.archive-missing.err --result %t.archive-missing.rc -- %dmfx --archive %t.missing.a
+RUN: %filecheck --match-full-lines --check-prefix=RC %s < %t.archive-missing.rc
+RUN: %python %testutils/check_contains.py %t.archive-missing.err "CRITICAL [dmfx.critical] DMFX[InputFileNotFound] Input file was not found. | option=--archive | path=%t.missing.a"
+
+RUN: printf 'not-an-archive\n' > %t.invalid.a
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.archive-invalid.out --stderr %t.archive-invalid.err --result %t.archive-invalid.rc -- %dmfx --archive %t.invalid.a
+RUN: %filecheck --match-full-lines --check-prefix=RC %s < %t.archive-invalid.rc
+RUN: %python %testutils/check_contains.py %t.archive-invalid.err "CRITICAL [dmfx.critical] DMFX[InputFileInvalid] Input file is invalid or unreadable. | option=--archive | path=%t.invalid.a"
+
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.elf-missing.out --stderr %t.elf-missing.err --result %t.elf-missing.rc -- %dmfx --elf %t.missing.elf
+RUN: %filecheck --match-full-lines --check-prefix=RC %s < %t.elf-missing.rc
+RUN: %python %testutils/check_contains.py %t.elf-missing.err "CRITICAL [dmfx.critical] DMFX[InputFileNotFound] Input file was not found. | option=--elf | path=%t.missing.elf"
+
+RUN: printf 'not-an-elf\n' > %t.invalid.elf
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.elf-invalid.out --stderr %t.elf-invalid.err --result %t.elf-invalid.rc -- %dmfx --elf %t.invalid.elf
+RUN: %filecheck --match-full-lines --check-prefix=RC %s < %t.elf-invalid.rc
+RUN: %python %testutils/check_contains.py %t.elf-invalid.err "CRITICAL [dmfx.critical] DMFX[InputFileInvalid] Input file is invalid or unreadable. | option=--elf | path=%t.invalid.elf"
+RUN: %filecheck --match-full-lines --check-prefix=ELF-INVALID %s < %t.elf-invalid.err
+
+RUN: ! QT_QPA_PLATFORM=offscreen %dmfx --text-map %t.missing.map > %t.text-missing.out 2> %t.text-missing.err
+RUN: %python %testutils/check_contains.py %t.text-missing.err "DMFX[MapConversionFailed] Failed to convert map. | option=--text-map | path=%t.missing.map | reason=unable to open text map: %t.missing.map"
+RUN: %python %testutils/check_contains.py %t.text-missing.err "CRITICAL [dmfx.critical] DMFX[InputFileNotFound] Input file was not found. | option=--text-map | path=%t.missing.map"
+
+RUN: printf '# Output Section and Layout\n.text\tnot-a-number\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n' > %t.invalid.map
+RUN: ! QT_QPA_PLATFORM=offscreen %dmfx --text-map %t.invalid.map > %t.text-invalid.out 2> %t.text-invalid.err
+RUN: %python %testutils/check_contains.py %t.text-invalid.err "DMFX[MapConversionFailed] Failed to convert map. | option=--text-map | path=%t.invalid.map"
+RUN: %python %testutils/check_contains.py %t.text-invalid.err "CRITICAL [dmfx.critical] DMFX[InputFileInvalid] Input file is invalid or unreadable. | option=--text-map | path=%t.invalid.map"
+
+RUN: ! QT_QPA_PLATFORM=offscreen %dmfx --gnu-map %t.missing.gnu.map > %t.gnu-missing.out 2> %t.gnu-missing.err
+RUN: %python %testutils/check_contains.py %t.gnu-missing.err "DMFX[MapConversionFailed] Failed to convert map. | option=--gnu-map | path=%t.missing.gnu.map | reason=unable to open text map: %t.missing.gnu.map"
+RUN: %python %testutils/check_contains.py %t.gnu-missing.err "CRITICAL [dmfx.critical] DMFX[InputFileNotFound] Input file was not found. | option=--gnu-map | path=%t.missing.gnu.map"
+
+RUN: printf 'GNU ld (GNU Binutils) 2.42\nLinker script and memory map\n\n.text not-a-number 0x10\n' > %t.invalid.gnu.map
+RUN: ! QT_QPA_PLATFORM=offscreen %dmfx --gnu-map %t.invalid.gnu.map > %t.gnu-invalid.out 2> %t.gnu-invalid.err
+RUN: %python %testutils/check_contains.py %t.gnu-invalid.err "DMFX[MapConversionFailed] Failed to convert map. | option=--gnu-map | path=%t.invalid.gnu.map"
+RUN: %python %testutils/check_contains.py %t.gnu-invalid.err "CRITICAL [dmfx.critical] DMFX[InputFileInvalid] Input file is invalid or unreadable. | option=--gnu-map | path=%t.invalid.gnu.map"
+#END_TEST

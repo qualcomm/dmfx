@@ -1,0 +1,27 @@
+#UNSUPPORTED: windows
+#---HTMLDashboardEdges.test------- HTML Dashboard Edge Cases -----------#
+#BEGIN_COMMENT
+# Verifies chart scaling and dashboard data for edge-case, zero-valued, unit
+# scaling, and empty fixtures, including special characters in input paths
+# and replacement of an existing dashboard.
+#END_COMMENT
+#START_TEST
+RUN: %objroot/test/html-dashboard-data-probe --check-chart-scaling
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create edges "%t.edge <&>.map.bin"
+RUN: mkdir -p %t.work
+RUN: cd %t.work && %dmfx --dashboard --map-file "%t.edge <&>.map.bin"
+RUN: %objroot/test/html-dashboard-data-probe --map-file "%t.edge <&>.map.bin" > %t.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check "%t.work/dmfx_HTMLDashboardEdges.test.tmp.edge <&>.map.bin_dashboard" %t.reference.json
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create zero %t.zero.map.bin
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.zero.map.bin
+RUN: %objroot/test/html-dashboard-data-probe --map-file %t.zero.map.bin > %t.zero.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardEdges.test.tmp.zero.map.bin_dashboard %t.zero.reference.json
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create units %t.units.map.bin
+RUN: cd %t.work && %dmfx --dashboard --map-file %t.units.map.bin
+RUN: %objroot/test/html-dashboard-data-probe --map-file %t.units.map.bin > %t.units.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check %t.work/dmfx_HTMLDashboardEdges.test.tmp.units.map.bin_dashboard %t.units.reference.json
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard_data.py create empty "%t.edge <&>.map.bin"
+RUN: cd %t.work && %dmfx --dashboard --map-file "%t.edge <&>.map.bin"
+RUN: %objroot/test/html-dashboard-data-probe --map-file "%t.edge <&>.map.bin" > %t.empty.reference.json
+RUN: %python -B %testutils/check_html_dashboard_data.py check "%t.work/dmfx_HTMLDashboardEdges.test.tmp.edge <&>.map.bin_dashboard" %t.empty.reference.json
+#END_TEST

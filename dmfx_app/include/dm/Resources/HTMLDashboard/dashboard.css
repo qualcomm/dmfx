@@ -1,0 +1,204 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #101827;
+  color: #e2e8f0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: #93c5fd;
+}
+
+nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 240px;
+  background: #182337;
+  padding: 24px 16px;
+  overflow: auto;
+  border-right: 1px solid #334155;
+}
+
+nav h2 {
+  margin: 0 12px 24px;
+}
+
+nav a {
+  display: block;
+  padding: 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: #cbd5e1;
+}
+
+nav a:hover,
+nav a[aria-current] {
+  background: #304565;
+  color: white;
+}
+
+main {
+  margin-left: 240px;
+  padding: 28px;
+  max-width: 1800px;
+}
+
+h1 {
+  margin-top: 0;
+}
+
+header p {
+  overflow-wrap: anywhere;
+  color: #94a3b8;
+}
+
+section,
+details {
+  margin: 20px 0;
+  background: #182337;
+  padding: 20px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background: #101827;
+  color: #e2e8f0;
+  font: inherit;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.table-scroll {
+  overflow: auto;
+  max-height: 75vh;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+
+th,
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #334155;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: #24334b;
+  white-space: nowrap;
+}
+
+th button {
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+}
+
+tr:hover {
+  background: #24334b;
+}
+
+.row-count {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+details details {
+  margin-left: 16px;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.input-tree {
+  line-height: 1.8;
+}
+
+.size-summary {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.donut {
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 8px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  nav {
+    position: static;
+    width: auto;
+  }
+
+  nav a {
+    display: inline-block;
+  }
+
+  nav h2 {
+    margin-bottom: 12px;
+  }
+
+  main {
+    margin-left: 0;
+    padding: 16px;
+  }
+}

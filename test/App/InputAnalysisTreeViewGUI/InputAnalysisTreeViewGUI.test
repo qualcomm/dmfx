@@ -1,0 +1,14 @@
+#---InputAnalysisTreeViewGUI.test--- Input Analysis Tree View GUI ---------#
+#BEGIN_COMMENT
+# Verifies real Qt widget construction and interaction through
+# InputAnalysisWindow: populating the QTreeWidget, clicking a deeply
+# nested intermediate grouping node ("sub") that has no input id of its
+# own but groups two archive members, and multi-selecting a top-level
+# archive grouping node together with a standalone object, exercising
+# real QTreeWidgetItem::setSelected and the real click handler rather
+# than only CLI text output.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %p/Inputs/create_gui_fixture.py %t.map.bin
+RUN: %objroot/test/input-analysis-tree-probe %t.map.bin %p/Inputs/expected_tree.txt %p/Inputs/expected_data.txt /archive_y/sub "4,5" "/archive_x,/root_obj.o" "1,2,6"
+#END_TEST

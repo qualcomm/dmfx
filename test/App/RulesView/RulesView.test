@@ -1,0 +1,14 @@
+#---RulesView.test------ Linker Script Rules View --------#
+#BEGIN_COMMENT
+# Verifies the Rules toolbar action opens the Linker Script Rules window, and
+# that clicking a rule shows its matched input sections, and clicking an
+# input section shows its symbols (name, size, value, type, binding).
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_complete.py create %t.map.bin
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/rules-view-probe %t.map.bin > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: RULESYM: {{[^|]+}}|{{[0-9]+}}|{{[A-Za-z_]+}}|{{[A-Za-z_]+}}
+CHECK: Rules view probe passed
+#END_TEST

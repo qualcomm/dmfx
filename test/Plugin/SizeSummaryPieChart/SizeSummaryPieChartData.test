@@ -1,0 +1,12 @@
+#---SizeSummaryPieChartData.test--- Size Summary Pie Chart Data ---------#
+#BEGIN_COMMENT
+# Verifies SizeSummaryPieChartData and the rendered pie series store the
+# expected output-section size totals by section type from a generated map.
+#END_COMMENT
+#REQUIRES: toolchain
+#START_TEST
+RUN: %clang -g -c %p/Inputs/size_summary_input.c -o %t.o
+RUN: %link %t.o -L%dmfx_plugin_dir --plugin-config %srcroot/test/Plugin/Inputs/dmfx.config --dmfx -Map %t.map.txt -o %t.out
+RUN: test -f %t.out.map.bin
+RUN: %objroot/test/size-summary-pie-chart-probe %t.out.map.bin
+#END_TEST

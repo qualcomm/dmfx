@@ -1,0 +1,18 @@
+#---AppBitseryReader.test-------- DMFX App Bitsery Reader -------------#
+#BEGIN_COMMENT
+# Verifies dmfx_app's MapData reader can read current DMFXPlugin bitsery
+# records, including archive/member string ids and fixed non-alloc addresses.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/create_dmfx_app_reader_fixture.py %t.map.bin
+RUN: %dmfx_query --map-file %t.map.bin > %t.out
+RUN: %python %testutils/check_contains.py %t.out "output_section_count        : 3"
+RUN: %python %testutils/check_contains.py %t.out "output_section_name         : .comment"
+RUN: %python %testutils/check_contains.py %t.out "virtual_address             : 0x5e14"
+RUN: %python %testutils/check_contains.py %t.out "physical_address            : 0x0"
+RUN: %python %testutils/check_contains.py %t.out "has_lma                     : false"
+RUN: %python %testutils/check_contains.py %t.out "member_or_object_file       : main.c.obj"
+RUN: %python %testutils/check_contains.py %t.out "archive_file_entry          : app/libapp.a"
+RUN: %python %testutils/check_contains.py %t.out "input_section_name          : .comment"
+RUN: %python %testutils/check_contains.py %t.out "output_section_name         : text"
+#END_TEST

@@ -1,0 +1,18 @@
+#---GnuMapViews.test--- DMFX views with --gnu-map ------------------#
+#BEGIN_COMMENT
+# Verifies DMFX app view-related flows with GNU map input:
+# 1) help includes --gnu-map, 2) Input Analysis view can be exercised via
+#    the dump tree test hook, and 3) conflicting map options are rejected.
+#END_COMMENT
+#START_TEST
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --help > %t.dmfx.help
+RUN: %python %testutils/check_contains.py %t.dmfx.help "--gnu-map <path>"
+RUN: printf 'GNU ld (GNU Binutils) 2.42\nLinker script and memory map\n\nLOAD libsample.a(member.o)\n\n.text 0x1000 0x10\n .text.part 0x1000 0x10 libsample.a(member.o)\n                0x1000                function_one\n' > %t.gnu.map
+RUN: QT_QPA_PLATFORM=offscreen %dmfx --gnu-map %t.gnu.map --input-analysis --dump-input-analysis-tree > %t.dmfx.tree.out 2> %t.dmfx.tree.err
+RUN: %python %testutils/check_contains.py %t.dmfx.tree.out "libsample.a"
+RUN: %python %testutils/check_contains.py %t.dmfx.tree.out "  member.o"
+RUN: %python %testutils/check_contains.py %t.dmfx.tree.err "Info: Complete Segment records are unavailable in GNU ld.bfd maps; segments were left empty"
+RUN: %text2binarymap --gnu-map %t.gnu.map > %t.tool.out
+RUN: ! QT_QPA_PLATFORM=offscreen %dmfx --map-file %t.gnu.map.bin --gnu-map %t.gnu.map > %t.dmfx.conflict.out 2> %t.dmfx.conflict.err
+RUN: %python %testutils/check_contains.py %t.dmfx.conflict.err "--map-file, --text-map, --gnu-map, and --archive are mutually exclusive."
+#END_TEST

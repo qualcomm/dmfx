@@ -1,0 +1,44 @@
+#---HTMLDashboardFailures.test---- HTML Dashboard Export Failures -------#
+#BEGIN_COMMENT
+# Verifies missing and corrupt inputs, incompatible command-line options,
+# blocked output directories, and asset write failures report errors without
+# overwriting existing files or leaving a dashboard index behind. A blocked
+# page must also leave previously generated assets and the homepage unchanged.
+#END_COMMENT
+#START_TEST
+RUN: mkdir -p %t.work
+RUN: cd %t.work && ! %dmfx --dashboard --map-file %t.missing.map.bin > %t.missing.out 2> %t.missing.err
+RUN: %python %testutils/check_contains.py %t.missing.err "InputFileNotFound"
+RUN: test ! -e %t.work/dmfx_HTMLDashboardFailures.test.tmp.missing.map.bin_dashboard
+RUN: printf 'not a binary map' > %t.corrupt.map.bin
+RUN: cd %t.work && ! %dmfx --dashboard --map-file %t.corrupt.map.bin > %t.corrupt.out 2> %t.corrupt.err
+RUN: %python %testutils/check_contains.py %t.corrupt.err "InputFileInvalid"
+RUN: test ! -e %t.work/dmfx_HTMLDashboardFailures.test.tmp.corrupt.map.bin_dashboard
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard.py create %t.map.bin
+RUN: ! %dmfx --dashboard --map-file %t.map.bin --elf-diff --elf-old %t.map.bin --elf-new %t.map.bin > %t.diff.out 2> %t.diff.err
+RUN: %python %testutils/check_contains.py %t.diff.err "not diff or plugin modes"
+RUN: ! %dmfx --dashboard --map-file %t.map.bin --plugin-path %t.plugin > %t.plugin.out 2> %t.plugin.err
+RUN: %python %testutils/check_contains.py %t.plugin.err "not diff or plugin modes"
+RUN: ! %dmfx --dashboard --map-file %t.map.bin --gnu-map %t.map.bin > %t.conflict.out 2> %t.conflict.err
+RUN: %python %testutils/check_contains.py %t.conflict.err "mutually exclusive"
+RUN: mkdir -p %t.blocked.work
+RUN: printf 'do not overwrite' > %t.blocked.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard
+RUN: cd %t.blocked.work && ! %dmfx --dashboard --map-file %t.map.bin > %t.directory.out 2> %t.directory.err
+RUN: %python %testutils/check_contains.py %t.directory.err "Unable to create dashboard directory"
+RUN: %python %testutils/check_contains.py %t.blocked.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard "do not overwrite"
+RUN: mkdir -p %t.assets.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/dashboard.css
+RUN: cd %t.assets.work && ! %dmfx --dashboard --map-file %t.map.bin > %t.asset.out 2> %t.asset.err
+RUN: %python %testutils/check_contains.py %t.asset.err "HTMLDashboardExportFailed"
+RUN: %python %testutils/check_contains.py %t.asset.err "Unable to write"
+RUN: test ! -e %t.assets.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/index.html
+RUN: mkdir -p %t.pages.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/symbols.html
+RUN: printf 'previous homepage' > %t.pages.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/index.html
+RUN: printf 'previous stylesheet' > %t.pages.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/dashboard.css
+RUN: cd %t.pages.work && ! %dmfx --dashboard --map-file %t.map.bin > %t.page.out 2> %t.page.err
+RUN: %python %testutils/check_contains.py %t.page.err "HTMLDashboardExportFailed"
+RUN: %python %testutils/check_contains.py %t.page.err "Unable to write"
+RUN: %python %testutils/check_contains.py %t.pages.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/index.html "previous homepage"
+RUN: %python %testutils/check_contains.py %t.pages.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/dashboard.css "previous stylesheet"
+RUN: test ! -e %t.pages.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/dashboard.js
+RUN: test ! -e %t.pages.work/dmfx_HTMLDashboardFailures.test.tmp.map.bin_dashboard/output-sections.html
+#END_TEST

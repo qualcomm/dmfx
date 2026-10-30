@@ -1,0 +1,121 @@
+/*Code Type*/
+#MemoryLayoutPushButton0,#LiveEdgePushButton0
+{
+    background-color: lightgreen;
+    color: black; 
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 15px;
+}
+
+/*Data Type*/
+#MemoryLayoutPushButton1,#LiveEdgePushButton1
+{
+    background-color: skyblue;
+    color: black; 
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 15px;
+}
+
+/*ReadOnly Type*/
+#MemoryLayoutPushButton2,#LiveEdgePushButton2
+{
+    background-color: #f5bf89;
+    color: black; 
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 15px;
+}
+
+/*Debug Type*/
+#MemoryLayoutPushButton3,#LiveEdgePushButton3
+{
+    background-color: white;
+    color: black; 
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 15px;
+}
+
+/*BSS Type*/
+#MemoryLayoutPushButton4,#LiveEdgePushButton4
+{
+    background-color: #d6d5d5;
+    color: black; 
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 15px;
+}
+
+/*Ignore Type*/
+#MemoryLayoutPushButton5,#LiveEdgePushButton5
+{
+    background-color: white;
+    color: black; 
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 15px;
+}
+
+/*NoAllocs Type*/
+#MemoryLayoutPushButton6,#LiveEdgePushButton6
+{
+    background-color: white;
+    color: black;
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 15px;
+}
+
+QPushButton
+{
+    background-color: white;
+    color: black;
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 15px;
+}
+
+QPushButton:hover { background-color: green }
+
+#MemoryLayoutPushButtonPadding
+{
+    background-color: rgb(244,247,176);
+    color: black;
+    border-width: 1px;
+    border-style: outset;
+    border-color: black;
+    border-radius: 10px;
+}
+
+#MemoryLayoutPushButtonSegment
+{
+    background-color: white;
+    color: black;
+    border-width: 1px;
+    border-style: outset;
+    border-color: green;
+    border-radius: 15px;
+}
+
+#MemoryLayoutViewAddressLabel,#LiveEdgeLabel1,#LiveEdgeLabel2,#LiveEdgeLabel3
+{
+    font-weight:bold;
+    color: #eff0f1;
+}
+
+#LiveEdgeBackButton {
+    background-color: -1;
+    font-weight:bold;
+    color: #eff0f1;
+    border-color: transparent;
+}

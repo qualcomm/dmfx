@@ -1,0 +1,15 @@
+#---ConvertedMapIntegrity.test--- Converted map structural integrity ----#
+#BEGIN_COMMENT
+# Verifies text/gnu converted bitsery maps satisfy core schema integrity
+# invariants, including input-table/archive ownership relationships.
+#END_COMMENT
+#START_TEST
+RUN: printf '# Linker from Test Version 1.0\n# Linker based on LLVM version: 1.0\nLOAD libsample.a(member.o)\nEntry point: function_one\n\n# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n.text.part\t0x1000\t0x10\tlibsample.a(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n\t0x1000\t\tfunction_one\n' > %t.text.map
+RUN: %text2binarymap --text-map %t.text.map > %t.text.tool.out 2> %t.text.tool.err
+RUN: test -f %t.text.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_map_integrity.py --map-file %t.text.map.bin
+RUN: printf 'GNU ld (GNU Binutils) 2.42\nLinker script and memory map\n\nLOAD libsample.a(member.o)\n\n.text 0x1000 0x10\n .text.part 0x1000 0x10 libsample.a(member.o)\n                0x1000                function_one\n' > %t.gnu.map
+RUN: %text2binarymap --gnu-map %t.gnu.map > %t.gnu.tool.out 2> %t.gnu.tool.err
+RUN: test -f %t.gnu.map.bin
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfx_map_integrity.py --map-file %t.gnu.map.bin
+#END_TEST

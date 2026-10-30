@@ -1,0 +1,13 @@
+import os
+
+config.dmfxqt_src_root = r'@CMAKE_SOURCE_DIR@'
+config.dmfxqt_obj_root = r'@CMAKE_BINARY_DIR@'
+config.testargs = r'@TEST_ARGS@'
+config.toolchain_path = r'@TOOLCHAIN_PATH@'
+config.dmfxqt_c_compiler = r'@CMAKE_C_COMPILER@'
+config.dmfxqt_python = r'@Python3_EXECUTABLE@'
+config.dmfxqt_filecheck = r'@FILECHECK_EXECUTABLE@'
+config.dmfxqt_runtime_paths = r'@DMFXQT_LIT_RUNTIME_PATHS@'
+
+lit_config.load_config(
+    config, os.path.join(config.dmfxqt_src_root, 'test', 'lit.cfg.py'))

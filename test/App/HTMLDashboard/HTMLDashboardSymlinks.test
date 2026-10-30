@@ -1,0 +1,22 @@
+#UNSUPPORTED: windows
+#---HTMLDashboardSymlinks.test---- HTML Dashboard Output Path Safety ----#
+#BEGIN_COMMENT
+# Verifies dashboard output directories and assets cannot redirect writes
+# through symbolic links and that the linked files remain unchanged.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python -B %testutils/check_html_dashboard.py create %t.map.bin
+RUN: mkdir -p %t.assets.work/dmfx_HTMLDashboardSymlinks.test.tmp.map.bin_dashboard
+RUN: printf 'protected contents' > %t.protected.out
+RUN: ln -sf %t.protected.out %t.assets.work/dmfx_HTMLDashboardSymlinks.test.tmp.map.bin_dashboard/dashboard.css
+RUN: cd %t.assets.work && ! %dmfx --dashboard --map-file %t.map.bin > %t.asset.out 2> %t.asset.err
+RUN: %python %testutils/check_contains.py %t.asset.err "symbolic links are not supported"
+RUN: %python %testutils/check_contains.py %t.protected.out "protected contents"
+RUN: test -L %t.assets.work/dmfx_HTMLDashboardSymlinks.test.tmp.map.bin_dashboard/dashboard.css
+RUN: test ! -e %t.assets.work/dmfx_HTMLDashboardSymlinks.test.tmp.map.bin_dashboard/index.html
+RUN: mkdir -p %t.directory.work %t.protected.directory
+RUN: ln -sfn %t.protected.directory %t.directory.work/dmfx_HTMLDashboardSymlinks.test.tmp.map.bin_dashboard
+RUN: cd %t.directory.work && ! %dmfx --dashboard --map-file %t.map.bin > %t.directory.out 2> %t.directory.err
+RUN: %python %testutils/check_contains.py %t.directory.err "symbolic links are not supported"
+RUN: test ! -e %t.protected.directory/index.html
+#END_TEST
