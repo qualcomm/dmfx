@@ -167,13 +167,13 @@ jobs:
           test -f /opt/bitsery/include/bitsery/bitsery.h
 
       - name: Download ELD toolchain
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ needs.eld-tools.outputs.artifact_name }}
           path: ${{ runner.temp }}/eld-artifact
 
       - name: Download Qt libraries
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ needs.qt.outputs.artifact_name }}
           path: ${{ runner.temp }}/qt-artifact
