@@ -89,7 +89,6 @@ OutputSectionDiffTable::OutputSectionDiffTable(const DMFX::MapData *oldMapData,
 
   TableData =
       std::make_unique<OutputSectionDiffTableData>(oldMapData, newMapData);
-  TableData->prepareOutputSectionDiffData();
 
   QFile styleFile(":/StyleSheets/tableview_dark.qss");
   if (styleFile.open(QFile::ReadOnly))

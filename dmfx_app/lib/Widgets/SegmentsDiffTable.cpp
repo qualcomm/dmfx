@@ -166,7 +166,6 @@ DMFX::SegmentsDiffTable::SegmentsDiffTable(const DMFX::MapData *oldMapData,
   setObjectName("SegmentsDiffTable");
 
   TableData = std::make_unique<SegmentsDiffTableData>(oldMapData, newMapData);
-  TableData->prepareSegmentsDiffData();
 
   QFile styleFile(":/StyleSheets/tableview_dark.qss");
   if (styleFile.open(QFile::ReadOnly))

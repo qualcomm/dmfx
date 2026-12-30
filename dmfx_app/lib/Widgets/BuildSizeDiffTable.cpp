@@ -64,7 +64,6 @@ DMFX::BuildSizeDiffTable::BuildSizeDiffTable(const DMFX::MapData *oldMapData,
   setObjectName("BuildSizeDiffTable");
 
   TableData = std::make_unique<BuildSizeDiffTableData>(oldMapData, newMapData);
-  TableData->prepareBuildSizeDiffData();
 
   QFile styleFile(":/StyleSheets/tableview_dark.qss");
   if (styleFile.open(QFile::ReadOnly))
