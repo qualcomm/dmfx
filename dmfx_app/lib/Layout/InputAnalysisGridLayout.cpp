@@ -425,6 +425,7 @@ void DMFX::InputAnalysisGridLayout::populateInputTable(QWidget *widget) {
 void DMFX::InputAnalysisGridLayout::populateAllInputsTree() {
   AddWaitSpinner("Load All Inputs", Config);
   InputTreeItemIDs.clear();
+  InputTreeItemByPath.clear();
   AllInputsTree->clear();
 
   const auto &inputs = MapData->getInputTableVector();
@@ -678,13 +679,16 @@ void DMFX::InputAnalysisGridLayout::addInputPathTreeItem(uint32_t inputID,
   for (const QString &pathPart : pathParts) {
     if (pathPart.isEmpty())
       continue;
-    QTreeWidgetItem *item = findInputTreeChild(parent, pathPart);
+    itemPath += QLatin1Char('/') + pathPart;
+    auto itemIt = InputTreeItemByPath.find(itemPath);
+    QTreeWidgetItem *item =
+        itemIt == InputTreeItemByPath.end() ? nullptr : itemIt->second;
     if (!item) {
       item = parent ? new QTreeWidgetItem(parent)
                     : new QTreeWidgetItem(AllInputsTree);
       item->setText(0, pathPart);
+      InputTreeItemByPath.emplace(itemPath, item);
     }
-    itemPath += QLatin1Char('/') + pathPart;
     item->setToolTip(0, itemPath);
     parent = item;
   }
@@ -717,10 +721,13 @@ QTreeWidgetItem *DMFX::InputAnalysisGridLayout::findInputTreeItemByPath(
     return nullptr;
 
   QTreeWidgetItem *item = nullptr;
+  QString itemPath;
   for (const QString &pathPart : pathParts) {
-    item = findInputTreeChild(item, pathPart);
-    if (!item)
+    itemPath += QLatin1Char('/') + pathPart;
+    const auto itemIt = InputTreeItemByPath.find(itemPath);
+    if (itemIt == InputTreeItemByPath.end())
       return nullptr;
+    item = itemIt->second;
   }
   return item;
 }
@@ -1000,6 +1007,12 @@ void DMFX::InputAnalysisGridLayout::populateOutputSectionTable() {
   for (const auto &inputSection : selectedInputSections())
     ++inputSectionCounts[inputSection.output_section_id];
 
+  // Padding totals per output section, built once instead of rescanning
+  // the whole padding vector for every output section.
+  std::unordered_map<uint64_t, uint64_t> paddingByOutputSection;
+  for (const auto &padding : MapData->getOutputSectionPaddingVector())
+    paddingByOutputSection[padding.output_section_id] += paddingSize(padding);
+
   const auto outputSections = selectedOutputSections();
   OutputSectionTable->setSortingEnabled(false);
   OutputSectionTable->setRowCount(0);
@@ -1016,10 +1029,9 @@ void DMFX::InputAnalysisGridLayout::populateOutputSectionTable() {
         outputSection - MapData->getOutputSectionVector().front());
 
     uint64_t outputSize = outputSection->output_section_size;
-    for (const auto &padding : MapData->getOutputSectionPaddingVector()) {
-      if (padding.output_section_id == outputSectionID)
-        outputSize += paddingSize(padding);
-    }
+    const auto paddingIt = paddingByOutputSection.find(outputSectionID);
+    if (paddingIt != paddingByOutputSection.end())
+      outputSize += paddingIt->second;
 
     OutputSectionTable->insertRow(row);
     setStringItem(OutputSectionTable, row,

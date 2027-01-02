@@ -177,6 +177,9 @@ private:
   std::vector<InputSection> SelectedInputSections;
   std::vector<Symbol> SelectedSymbols;
   std::unordered_map<QTreeWidgetItem *, std::vector<uint32_t>> InputTreeItemIDs;
+  // Full-path index over AllInputsTree items so building/looking up deep
+  // sibling-heavy trees is not O(siblings) per path component.
+  std::unordered_map<QString, QTreeWidgetItem *> InputTreeItemByPath;
 
   const MapConfig *Config = nullptr;
   MapOptions *Options = nullptr;

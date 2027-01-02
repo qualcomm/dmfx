@@ -113,8 +113,9 @@ bool DMFX::InputSectionsTableView::prepareView(DMFXContext &) {
   setCornerButtonEnabled(true);
   setEditTriggers(QAbstractItemView::NoEditTriggers);
   setSelectionBehavior(QAbstractItemView::SelectRows);
+  // setSortingEnabled(true) already sorts descending by the size column
+  // (MapTableView::sortBySizeColumn); sorting again here is redundant.
   setSortingEnabled(true);
-  sortItems(sizeColumn, Qt::DescendingOrder);
   configure();
   return hasView();
 }
