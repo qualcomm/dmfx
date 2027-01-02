@@ -201,10 +201,16 @@ bool readSymbols(const ELFObjectFile<ELFT> &object,
   }
 
   const typename ELFT::Shdr *symbolTable = nullptr;
+  const typename ELFT::Shdr *dynamicSymbolTable = nullptr;
   for (const auto &section : *sectionsOrError) {
     if (!symbolTable && section.sh_type == ELF::SHT_SYMTAB)
       symbolTable = &section;
+    if (!dynamicSymbolTable && section.sh_type == ELF::SHT_DYNSYM)
+      dynamicSymbolTable = &section;
   }
+  // Stripped executables/shared objects carry only .dynsym.
+  if (!symbolTable)
+    symbolTable = dynamicSymbolTable;
 
   if (!symbolTable) {
     errorMessage = "No symbols parsed from ELF file";

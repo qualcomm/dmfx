@@ -19,6 +19,7 @@ PF_R = 4
 SHT_NULL = 0
 SHT_PROGBITS = 1
 SHT_SYMTAB = 2
+SHT_DYNSYM = 11
 SHT_STRTAB = 3
 SHT_NOBITS = 8
 
@@ -74,8 +75,13 @@ def make_section_header(
 
 
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit(f"usage: {sys.argv[0]} <output-elf>")
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit(f"usage: {sys.argv[0]} <output-elf> [dynsym-only]")
+    # Stripped ELFs carry only .dynsym; emit the symbol table as DYNSYM so
+    # readers must fall back to it.
+    symbol_section_type = (
+        SHT_DYNSYM if len(sys.argv) == 3 and sys.argv[2] == "dynsym-only" else SHT_SYMTAB
+    )
 
     shstrtab = bytearray(b"\0")
     section_names = {
@@ -255,7 +261,7 @@ def main():
             ),
             make_section_header(
                 section_names[".symtab"],
-                SHT_SYMTAB,
+                symbol_section_type,
                 0,
                 0,
                 symtab_offset,

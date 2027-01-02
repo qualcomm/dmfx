@@ -1,0 +1,11 @@
+#---ELFReaderDynsymSymbols.test--- ELF Reader DYNSYM Symbols ---------------#
+#BEGIN_COMMENT
+# Verifies symbols are read from .dynsym when the ELF has no .symtab
+# (stripped executables/shared objects), using the same checker as the
+# symtab-based ELFReaderSymbols test.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_reader_fixture.py %t.fixture.elf dynsym-only
+RUN: %dmfx_query --elf %t.fixture.elf > %t.query.txt
+RUN: %python %testutils/check_elf_reader_output.py symbols %t.query.txt
+#END_TEST
