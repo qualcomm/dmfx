@@ -18,6 +18,8 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace DMFX;
 
@@ -253,6 +255,41 @@ TEST_F(TextMapConverter, LongSymbolNamesRemainReadable) {
     const std::string storedName = mapData.getSymbolNameFromID(1);
     EXPECT_EQ(std::min(length, tableLimit), storedName.size());
     EXPECT_EQ(0, longName.compare(0, storedName.size(), storedName));
+  }
+}
+
+TEST_F(TextMapConverter, StandardSectionTypesConvert) {
+  const std::vector<std::pair<std::string, uint32_t>> types = {
+      {"SHT_INIT_ARRAY", 14},    {"SHT_FINI_ARRAY", 15},
+      {"SHT_PREINIT_ARRAY", 16}, {"SHT_GROUP", 17},
+      {"SHT_SYMTAB_SHNDX", 18},  {"SHT_RELR", 19}};
+  for (const auto &[name, value] : types) {
+    SCOPED_TRACE(name);
+    {
+      std::ofstream map(textMapPath);
+      ASSERT_TRUE(map.good());
+      map << "# Output Section and Layout\n"
+             ".data\t0x1000\t0x8 # Offset: 0x80, Alignment: 0x8, Flags: "
+             "SHF_WRITE|SHF_ALLOC, Type: "
+          << name << "\n.data\t0x1000\t0x8\tmember.o\t#" << name
+          << ",SHF_WRITE|SHF_ALLOC,8\n";
+    }
+
+    TextMapToBinaryConverter converter;
+    std::string generatedPath;
+    std::string error;
+    ASSERT_TRUE(converter.convert(textMapPath, generatedPath, error)) << error;
+
+    MapConfig config;
+    config.setMapFileName(generatedPath);
+    MapData mapData(&config);
+    ASSERT_EQ(0, mapData.readBinaryMap());
+    const auto &mapFile = mapData.getMapFile();
+    ASSERT_EQ(2, mapFile.outputSections.size());
+    EXPECT_EQ(value, mapFile.outputSections[1].output_section_type);
+    ASSERT_EQ(2, mapFile.inputSections.size());
+    EXPECT_EQ(value, mapFile.inputSections[1].elf_section_type);
+    EXPECT_EQ(name, mapData.getELFTypeString(value));
   }
 }
 

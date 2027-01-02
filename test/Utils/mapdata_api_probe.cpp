@@ -239,6 +239,8 @@ void checkFormatAndClassificationAPIs(MapData &mapData) {
   EXPECT_EQ(std::string("SHT_HEXAGON_ATTRIBUTES"),
             mapData.getELFTypeString(SHT_HEXAGON_ATTRIBUTES))
       << "getELFTypeString Hexagon attributes";
+  EXPECT_EQ(std::string("SHT_INIT_ARRAY"), mapData.getELFTypeString(14))
+      << "getELFTypeString init array";
   EXPECT_EQ(std::string("Not Defined"), mapData.getELFTypeString(0xFFFF))
       << "getELFTypeString unknown";
   EXPECT_EQ(std::string("W A X "), mapData.getFlagString(0x7))
