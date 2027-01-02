@@ -804,7 +804,7 @@ bool DMFX::MapData::ensureBinaryMapLoaded() const {
     }
   }
 
-  if (elfLoaded && FileType == ELFFileType::Relocatable) {
+  if (elfLoaded && FileType == ELFFileType::Relocatable && !archiveLoaded) {
     clearBinaryMapData();
     populateBinaryMapFromELFData();
     binaryLoaded = true;
@@ -1978,6 +1978,9 @@ void DMFX::MapData::populateBinaryMapFromELFData() const {
 
     MapFileData.strings.push_back("");
     MapFileData.strings.push_back(objectName);
+    // Sentinel record at ID 0, matching binary-map convention (0 = none);
+    // the real input file is therefore ID 1.
+    MapFileData.inputTableRecords.push_back(InputTable{});
     InputTable inputTable{};
     inputTable.member_or_object_file_id = 1;
     MapFileData.inputTableRecords.push_back(std::move(inputTable));
@@ -1998,7 +2001,7 @@ void DMFX::MapData::populateBinaryMapFromELFData() const {
       inputSection.physical_address = section.virtual_address;
       inputSection.section_offset = section.output_section_offset;
       inputSection.section_size = section.output_section_size;
-      inputSection.input_file_id = 0;
+      inputSection.input_file_id = 1;
       inputSection.elf_section_type = section.output_section_type;
       inputSection.elf_section_flag =
           saturateToUInt32(section.output_section_permissions);
@@ -2021,19 +2024,27 @@ void DMFX::MapData::populateBinaryMapFromELFData() const {
 
     MapFileData.resolvedSymbols.reserve(ELFSymbolInfo.size());
     for (const auto &elfSymbol : ELFSymbolInfo) {
+      if (elfSymbol.name.empty())
+        continue;
       const auto inputSectionID =
           inputSectionIDByELFIndex.find(elfSymbol.section_index);
-      if (inputSectionID == inputSectionIDByELFIndex.end() ||
-          elfSymbol.name.empty())
+      // SHN_ABS/SHN_COMMON/reserved-section symbols have no ELF section to
+      // map to; keep them on the null (index 0) section instead of dropping.
+      const uint64_t resolvedInputSectionID =
+          inputSectionID != inputSectionIDByELFIndex.end()
+              ? inputSectionID->second
+              : 0;
+      if (inputSectionID == inputSectionIDByELFIndex.end() &&
+          MapFileData.inputSections.empty())
         continue;
 
       Symbol symbol{};
       symbol.symbol_name_id = static_cast<uint32_t>(MapFileData.strings.size());
       MapFileData.strings.push_back(elfSymbol.name);
       symbol.symbol_value = elfSymbol.value;
-      symbol.input_section_id = inputSectionID->second;
+      symbol.input_section_id = resolvedInputSectionID;
       symbol.symbol_size = elfSymbol.size;
-      symbol.input_file_id = 0;
+      symbol.input_file_id = 1;
       symbol.symbol_binding = symbolBindingFromELF(elfSymbol.binding);
       setSymbolTypeFlagsFromELFType(symbol, elfSymbol.type);
       MapFileData.resolvedSymbols.push_back(std::move(symbol));
@@ -2164,7 +2175,12 @@ bool DMFX::MapData::populateFromArchive(const std::string &filename) const {
     return false;
   }
 
-  clearELFData();
+  // Archive synthesis rebuilds the ELF section/symbol vectors below, but
+  // must not destroy state from an explicitly loaded ELF input (FileType,
+  // program headers): clearELFData() here made a preceding relocatable
+  // --elf load indistinguishable from no ELF at all.
+  ELFOutputSectionInfo.clear();
+  ELFSymbolInfo.clear();
   MapFileData = {};
 
   std::unordered_map<std::string, uint32_t> stringIDs;
@@ -2198,7 +2214,9 @@ bool DMFX::MapData::populateFromArchive(const std::string &filename) const {
       memberELFFileTypeByReaderMemberIndex;
   memberInputIDByReaderMemberIndex.reserve(archiveMembers.size());
   memberELFFileTypeByReaderMemberIndex.reserve(archiveMembers.size());
-  MapFileData.inputTableRecords.reserve(archiveMembers.size());
+  // Sentinel record at ID 0, matching binary-map convention (0 = none).
+  MapFileData.inputTableRecords.push_back(InputTable{});
+  MapFileData.inputTableRecords.reserve(archiveMembers.size() + 1);
   for (const auto &member : archiveMembers) {
     InputTable inputTable{};
     inputTable.member_or_object_file_id = internString(member.member_name);
@@ -2355,7 +2373,10 @@ bool DMFX::MapData::populateFromArchive(const std::string &filename) const {
     MapFileData.resolvedSymbols.push_back(std::move(symbol));
 
     SymbolELFInfo symbolInfo{};
-    symbolInfo.index = archiveSymbol.symbol_index;
+    // Use the synthesized map's global index spaces (not per-member ELF
+    // indexes) so getELFSymbolsForOutputSectionName can match
+    // section_index against ELFOutputSectionInfo.index.
+    symbolInfo.index = ELFSymbolInfo.size();
     symbolInfo.name = archiveSymbol.symbol_name;
     symbolInfo.value = archiveSymbol.value;
     symbolInfo.size = archiveSymbol.size;
@@ -2364,9 +2385,9 @@ bool DMFX::MapData::populateFromArchive(const std::string &filename) const {
     symbolInfo.type_name = archiveSymbol.type_name;
     symbolInfo.type = archiveSymbol.type;
     symbolInfo.other = archiveSymbol.other;
-    symbolInfo.section_index = archiveSymbol.section_index;
     const auto &inputSection =
         MapFileData.inputSections[inputSectionIDIt->second];
+    symbolInfo.section_index = inputSection.output_section_id;
     if (const auto *name =
             getAtOrNull(MapFileData.strings,
                         static_cast<size_t>(inputSection.input_section_id)))

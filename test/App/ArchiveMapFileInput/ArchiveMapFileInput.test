@@ -8,7 +8,7 @@ RUN: %python %testutils/make_archive_reader_fixture.py %t.libsample.a
 RUN: cp %t.libsample.a %t.archivepayload
 RUN: %dmfx_query --map-file %t.archivepayload --summary-only > %t.query.out
 RUN: %python %testutils/check_contains.py %t.query.out "output_section_count        : 4"
-RUN: %python %testutils/check_contains.py %t.query.out "input_table_record_count    : 2"
+RUN: %python %testutils/check_contains.py %t.query.out "input_table_record_count    : 3"
 RUN: %python %testutils/check_contains.py %t.query.out "input_section_count         : 8"
 RUN: %python %testutils/check_contains.py %t.query.out "resolved_symbol_count       : 8"
 #END_TEST
