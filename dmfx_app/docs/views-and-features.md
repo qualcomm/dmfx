@@ -383,6 +383,11 @@ available. Binding retains its existing display format.
 
 ## Shared Behavior
 
+If a view has no data, DMFX does not open it. The window you are in shows a
+notification and a status bar message for a few seconds instead. For example,
+text maps have no Rules or Segments records, and relocatable objects have no
+Output Sections. Search is the exception: it opens even without matches.
+
 - ScratchPad is a synchronized dock shared across all open views. Opening it in
   any view opens it everywhere, and closing it in one view closes it everywhere.
 - notes are synchronized live across windows and can be saved as markdown

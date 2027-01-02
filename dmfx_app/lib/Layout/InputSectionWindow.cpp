@@ -12,6 +12,7 @@
 #include <dm/Charts/DMFXStatusBar.h>
 #include <dm/Config/MapConfig.h>
 #include <dm/Core/MapData.h>
+#include <dm/Layout/EmptyViewNotice.h>
 #include <dm/Layout/InputAnalysisWindow.h>
 #include <dm/Layout/InputSectionWindow.h>
 #include <dm/Layout/OutputSectionWindow.h>
@@ -210,6 +211,8 @@ DMFX::OutputSectionWindow *DMFX::InputSectionWindow::showOutputSectionsView() {
               new DMFX::OutputSectionWindow(Config, DMFXInfo, MapData, nullptr);
           connect(OutputSectionWindow, &QObject::destroyed, this,
                   [this]() { OutputSectionWindow = nullptr; });
+          if (closeEmptyView(this, OutputSectionWindow, tr("Output Sections")))
+            return nullptr;
         }
         OutputSectionWindow->showWindow();
         return OutputSectionWindow;
@@ -230,6 +233,8 @@ DMFX::SymbolsWindow *DMFX::InputSectionWindow::showSymbolsView() {
               new DMFX::SymbolsWindow(Config, DMFXInfo, MapData, nullptr);
           connect(SymbolsWindow, &QObject::destroyed, this,
                   [this]() { SymbolsWindow = nullptr; });
+          if (closeEmptyView(this, SymbolsWindow, tr("Symbols")))
+            return nullptr;
         }
         SymbolsWindow->showAllSymbols();
         return SymbolsWindow;
@@ -250,6 +255,8 @@ DMFX::InputAnalysisWindow *DMFX::InputSectionWindow::showInputAnalysisView() {
               new DMFX::InputAnalysisWindow(Config, DMFXInfo, MapData, nullptr);
           connect(InputAnalysisWindow, &QObject::destroyed, this,
                   [this]() { InputAnalysisWindow = nullptr; });
+          if (closeEmptyView(this, InputAnalysisWindow, tr("Input Analysis")))
+            return nullptr;
         }
         InputAnalysisWindow->showWindow();
         return InputAnalysisWindow;
@@ -310,11 +317,14 @@ void DMFX::InputSectionWindow::openInputSectionSymbols(
     uint64_t inputSectionID) {
   if (!SymbolsWindow) {
     SymbolsWindow = withViewLoadingOverlay(
-        this, Config, tr("Loading Symbols view..."), [&]() {
+        this, Config, tr("Loading Symbols view..."),
+        [&]() -> DMFX::SymbolsWindow * {
           auto *symbolsWindow =
               new DMFX::SymbolsWindow(Config, DMFXInfo, MapData, nullptr);
           connect(symbolsWindow, &QObject::destroyed, this,
                   [this]() { SymbolsWindow = nullptr; });
+          if (closeEmptyView(this, symbolsWindow, tr("Symbols")))
+            return nullptr;
           return symbolsWindow;
         });
   }

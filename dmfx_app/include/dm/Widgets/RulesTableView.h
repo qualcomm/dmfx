@@ -26,7 +26,7 @@ public:
   RulesTableView(QWidget *parent, const MapConfig *, DMFX::DMFXInfo *,
                  MapOptions *, const DMFX::MapData *);
 
-  bool hasView() const { return true; }
+  bool hasView() const { return Table && Table->rowCount() > 0; }
   RulesTableView *getView() const { return const_cast<RulesTableView *>(this); }
 
   bool isViewPrepared() const { return IsPrepared; }

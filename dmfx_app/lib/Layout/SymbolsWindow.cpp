@@ -11,6 +11,7 @@
 #include <dm/Config/DMFXContext.h>
 #include <dm/Config/MapConfig.h>
 #include <dm/Core/MapData.h>
+#include <dm/Layout/EmptyViewNotice.h>
 #include <dm/Layout/InputAnalysisWindow.h>
 #include <dm/Layout/InputSectionWindow.h>
 #include <dm/Layout/OutputSectionWindow.h>
@@ -206,6 +207,8 @@ DMFX::OutputSectionWindow *DMFX::SymbolsWindow::showOutputSectionsView() {
               new DMFX::OutputSectionWindow(Config, DMFXInfo, MapData, nullptr);
           connect(OutputSectionWindow, &QObject::destroyed, this,
                   [this]() { OutputSectionWindow = nullptr; });
+          if (closeEmptyView(this, OutputSectionWindow, tr("Output Sections")))
+            return nullptr;
         }
         OutputSectionWindow->showWindow();
         return OutputSectionWindow;
@@ -226,6 +229,8 @@ DMFX::InputSectionWindow *DMFX::SymbolsWindow::showInputSectionsView() {
               new DMFX::InputSectionWindow(Config, DMFXInfo, MapData, nullptr);
           connect(InputSectionWindow, &QObject::destroyed, this,
                   [this]() { InputSectionWindow = nullptr; });
+          if (closeEmptyView(this, InputSectionWindow, tr("Input Sections")))
+            return nullptr;
         }
         InputSectionWindow->showWindow();
         return InputSectionWindow;
@@ -246,6 +251,8 @@ DMFX::InputAnalysisWindow *DMFX::SymbolsWindow::showInputAnalysisView() {
               new DMFX::InputAnalysisWindow(Config, DMFXInfo, MapData, nullptr);
           connect(InputAnalysisWindow, &QObject::destroyed, this,
                   [this]() { InputAnalysisWindow = nullptr; });
+          if (closeEmptyView(this, InputAnalysisWindow, tr("Input Analysis")))
+            return nullptr;
         }
         InputAnalysisWindow->showWindow();
         return InputAnalysisWindow;

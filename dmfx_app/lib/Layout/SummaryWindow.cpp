@@ -16,6 +16,7 @@
 #include <dm/Config/MapOptions.h>
 #include <dm/Core/DMFXInfo.h>
 #include <dm/Core/MapData.h>
+#include <dm/Layout/EmptyViewNotice.h>
 #include <dm/Layout/InputAnalysisWindow.h>
 #include <dm/Layout/InputSectionWindow.h>
 #include <dm/Layout/LinkerScriptFileWindow.h>
@@ -86,6 +87,8 @@ DMFX::OutputSectionWindow *DMFX::SummaryWindow::showOutputSectionsView() {
               new DMFX::OutputSectionWindow(Config, DMFXInfo, MapData, nullptr);
           connect(OutputSectionWindow, &QObject::destroyed, this,
                   [this]() { OutputSectionWindow = nullptr; });
+          if (closeEmptyView(this, OutputSectionWindow, tr("Output Sections")))
+            return nullptr;
         }
 
         OutputSectionWindow->showWindow();
@@ -106,6 +109,8 @@ DMFX::RulesWindow *DMFX::SummaryWindow::showRulesView() {
               new DMFX::RulesWindow(Config, DMFXInfo, MapData, nullptr);
           connect(RulesWindow, &QObject::destroyed, this,
                   [this]() { RulesWindow = nullptr; });
+          if (closeEmptyView(this, RulesWindow, tr("Rules")))
+            return nullptr;
         }
 
         RulesWindow->showWindow();
@@ -127,6 +132,8 @@ DMFX::InputSectionWindow *DMFX::SummaryWindow::showInputSectionsView() {
               new DMFX::InputSectionWindow(Config, DMFXInfo, MapData, nullptr);
           connect(InputSectionWindow, &QObject::destroyed, this,
                   [this]() { InputSectionWindow = nullptr; });
+          if (closeEmptyView(this, InputSectionWindow, tr("Input Sections")))
+            return nullptr;
         }
 
         InputSectionWindow->showWindow();
@@ -148,6 +155,8 @@ DMFX::SymbolsWindow *DMFX::SummaryWindow::showSymbolsView() {
               new DMFX::SymbolsWindow(Config, DMFXInfo, MapData, nullptr);
           connect(SymbolsWindow, &QObject::destroyed, this,
                   [this]() { SymbolsWindow = nullptr; });
+          if (closeEmptyView(this, SymbolsWindow, tr("Symbols")))
+            return nullptr;
         }
 
         SymbolsWindow->showAllSymbols();
@@ -169,6 +178,8 @@ DMFX::SegmentsWindow *DMFX::SummaryWindow::showSegmentsView() {
               new DMFX::SegmentsWindow(Config, DMFXInfo, MapData, nullptr);
           connect(SegmentsWindow, &QObject::destroyed, this,
                   [this]() { SegmentsWindow = nullptr; });
+          if (closeEmptyView(this, SegmentsWindow, tr("Segments")))
+            return nullptr;
         }
 
         SegmentsWindow->showWindow();
@@ -190,6 +201,8 @@ DMFX::InputAnalysisWindow *DMFX::SummaryWindow::showInputAnalysisView() {
               new DMFX::InputAnalysisWindow(Config, DMFXInfo, MapData, nullptr);
           connect(InputAnalysisWindow, &QObject::destroyed, this,
                   [this]() { InputAnalysisWindow = nullptr; });
+          if (closeEmptyView(this, InputAnalysisWindow, tr("Input Analysis")))
+            return nullptr;
         }
 
         InputAnalysisWindow->showWindow();
@@ -228,6 +241,9 @@ DMFX::LinkerScriptFileWindow *DMFX::SummaryWindow::showLinkerScriptFileView() {
               Config, DMFXInfo, MapData, nullptr);
           connect(LinkerScriptFileWindow, &QObject::destroyed, this,
                   [this]() { LinkerScriptFileWindow = nullptr; });
+          if (closeEmptyView(this, LinkerScriptFileWindow,
+                             tr("Linker Scripts")))
+            return nullptr;
         }
         LinkerScriptFileWindow->showWindow();
         return LinkerScriptFileWindow;

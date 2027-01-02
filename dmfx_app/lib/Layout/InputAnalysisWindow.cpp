@@ -9,6 +9,7 @@
 #include <QToolBar>
 #include <QWidget>
 #include <dm/Core/MapData.h>
+#include <dm/Layout/EmptyViewNotice.h>
 #include <dm/Layout/InputAnalysisGridLayout.h>
 #include <dm/Layout/InputAnalysisWindow.h>
 #include <dm/Layout/InputSectionWindow.h>
@@ -250,6 +251,8 @@ DMFX::OutputSectionWindow *DMFX::InputAnalysisWindow::showOutputSectionsView() {
               new DMFX::OutputSectionWindow(Config, DMFXInfo, MapData, nullptr);
           connect(OutputSectionWindow, &QObject::destroyed, this,
                   [this]() { OutputSectionWindow = nullptr; });
+          if (closeEmptyView(this, OutputSectionWindow, tr("Output Sections")))
+            return nullptr;
         }
         OutputSectionWindow->showWindow();
         return OutputSectionWindow;
@@ -270,6 +273,8 @@ DMFX::InputSectionWindow *DMFX::InputAnalysisWindow::showInputSectionsView() {
               new DMFX::InputSectionWindow(Config, DMFXInfo, MapData, nullptr);
           connect(InputSectionWindow, &QObject::destroyed, this,
                   [this]() { InputSectionWindow = nullptr; });
+          if (closeEmptyView(this, InputSectionWindow, tr("Input Sections")))
+            return nullptr;
         }
         InputSectionWindow->showWindow();
         return InputSectionWindow;
@@ -290,6 +295,8 @@ DMFX::SymbolsWindow *DMFX::InputAnalysisWindow::showSymbolsView() {
               new DMFX::SymbolsWindow(Config, DMFXInfo, MapData, nullptr);
           connect(SymbolsWindow, &QObject::destroyed, this,
                   [this]() { SymbolsWindow = nullptr; });
+          if (closeEmptyView(this, SymbolsWindow, tr("Symbols")))
+            return nullptr;
         }
         SymbolsWindow->showAllSymbols();
         return SymbolsWindow;

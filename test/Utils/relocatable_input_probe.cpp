@@ -6,10 +6,12 @@
 #include <QAction>
 #include <QApplication>
 #include <QByteArray>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMetaObject>
 #include <QPieSlice>
 #include <QPushButton>
+#include <QStatusBar>
 #include <QToolBar>
 
 #include <dm/Charts/MapPieSeries.h>
@@ -27,7 +29,6 @@
 #include <dm/Layout/SymbolsWindow.h>
 #include <dm/Widgets/InputSectionsTableView.h>
 #include <dm/Widgets/MapTableView.h>
-#include <dm/Widgets/OutputSectionTableView.h>
 
 #include <iostream>
 #include <string>
@@ -72,21 +73,29 @@ size_t visibleRows(const DMFX::MapTableView *table) {
 }
 
 template <typename Window>
-void openEmptyOutputSections(Window &window, const char *actionName) {
+void expectOutputSectionsNotice(Window &window, const char *actionName) {
   SCOPED_TRACE(actionName);
   auto *action =
       window.template findChild<QAction *>(QString::fromLatin1(actionName));
   ASSERT_NE(nullptr, action) << "find Output Sections action";
+  window.show();
   action->trigger();
 
-  auto *outputSectionWindow = window.getOutputSectionWindowForTesting();
-  ASSERT_NE(nullptr, outputSectionWindow) << "open Output Sections view";
-  const auto *table =
-      outputSectionWindow->template findChild<DMFX::OutputSectionTableView *>();
-  ASSERT_NE(nullptr, table) << "find Output Sections table";
-  EXPECT_TRUE(table->isVisible()) << "empty table is shown";
-  EXPECT_EQ(0, table->rowCount()) << "table has no rows";
-  std::cout << actionName << " opened an empty view\n";
+  EXPECT_EQ(nullptr, window.getOutputSectionWindowForTesting())
+      << "empty Output Sections view is not opened";
+  const QString message =
+      QStringLiteral("The Output Sections view has no data to show.");
+  const auto *notification = window.template findChild<QLabel *>(
+      QStringLiteral("DMFXEmptyViewNotification"));
+  ASSERT_NE(nullptr, notification) << "find notification";
+  EXPECT_TRUE(notification->isVisible()) << "notification is shown";
+  EXPECT_EQ(message, notification->text()) << "notification text";
+  const auto *statusLabel = window.statusBar()->template findChild<QLabel *>(
+      QStringLiteral("DMFXStatusMessageLabel"));
+  ASSERT_NE(nullptr, statusLabel) << "find status bar message";
+  EXPECT_TRUE(statusLabel->isVisible()) << "status bar message is shown";
+  EXPECT_EQ(message, statusLabel->text()) << "status bar text";
+  std::cout << actionName << " reported an empty view\n";
 }
 } // namespace
 
@@ -195,7 +204,7 @@ TEST(RelocatableInputs, SupportsSummaryAndDrilldownsWithoutOutputSections) {
   std::cout << "Relocatable input probe passed\n";
 }
 
-TEST(RelocatableInputs, OpensEmptyOutputSectionsFromToolbars) {
+TEST(RelocatableInputs, ReportsEmptyOutputSectionsFromToolbars) {
   const int argc = DMFXTest::argumentCount();
   char **argv = DMFXTest::arguments();
   if (argc != 3 || (std::string(argv[1]) != "--elf" &&
@@ -213,9 +222,11 @@ TEST(RelocatableInputs, OpensEmptyOutputSectionsFromToolbars) {
 
   DMFX::DMFXInfo dInfo;
   DMFX::InputAnalysisWindow inputAnalysis(&config, &dInfo, &mapData, nullptr);
-  openEmptyOutputSections(inputAnalysis, "InputAnalysisOutputSectionsAction");
+  expectOutputSectionsNotice(inputAnalysis,
+                             "InputAnalysisOutputSectionsAction");
   DMFX::SymbolsWindow symbols(&config, &dInfo, &mapData, nullptr);
-  openEmptyOutputSections(symbols, "SymbolsOutputSectionsAction");
+  expectOutputSectionsNotice(symbols, "SymbolsOutputSectionsAction");
   DMFX::InputSectionWindow inputSections(&config, &dInfo, &mapData, nullptr);
-  openEmptyOutputSections(inputSections, "InputSectionsOutputSectionsAction");
+  expectOutputSectionsNotice(inputSections,
+                             "InputSectionsOutputSectionsAction");
 }

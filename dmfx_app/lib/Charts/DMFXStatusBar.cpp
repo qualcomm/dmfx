@@ -184,8 +184,8 @@ void DMFXStatusBar::setStatusMessage(const QString &message,
   updateStatusMessageLabel();
 }
 
-void DMFXStatusBar::showTemporaryMessage(const QString &message,
-                                         int timeoutMs) {
+void DMFXStatusBar::showTemporaryMessage(const QString &message, int timeoutMs,
+                                         DMFX::StatusMessageSeverity severity) {
   if (!HasTemporaryMessage) {
     PreviousTemporaryMessage = StatusMessage;
     PreviousTemporaryMessageSeverity = StatusMessageSeverity;
@@ -194,7 +194,7 @@ void DMFXStatusBar::showTemporaryMessage(const QString &message,
 
   const uint64_t sequence = ++TemporaryMessageSequence;
   StatusMessage = message.trimmed();
-  StatusMessageSeverity = DMFX::StatusMessageSeverity::Info;
+  StatusMessageSeverity = severity;
   updateStatusMessageLabel();
   QTimer::singleShot(timeoutMs, this, [this, sequence]() {
     if (sequence != TemporaryMessageSequence)

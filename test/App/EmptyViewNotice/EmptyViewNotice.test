@@ -1,0 +1,12 @@
+#---EmptyViewNotice.test-- Empty View Notice Expiry and Replacement ----#
+#BEGIN_COMMENT
+# Verifies that the empty view notification and its status bar message disappear
+# after their timeout, and that a notice that replaces an earlier one is not
+# ended by the timeout of the earlier one.
+#END_COMMENT
+#START_TEST
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/empty-view-notice-probe > %t.out
+RUN: %filecheck %s --input-file=%t.out
+
+CHECK: Empty view notice probe passed
+#END_TEST

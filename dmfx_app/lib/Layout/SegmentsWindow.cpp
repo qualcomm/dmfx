@@ -13,6 +13,7 @@
 #include <dm/Charts/DMFXStatusBar.h>
 #include <dm/Config/MapConfig.h>
 #include <dm/Core/MapData.h>
+#include <dm/Layout/EmptyViewNotice.h>
 #include <dm/Layout/OutputSectionWindow.h>
 #include <dm/Layout/ScratchPad.h>
 #include <dm/Layout/SearchWindow.h>
@@ -146,6 +147,8 @@ DMFX::OutputSectionWindow *DMFX::SegmentsWindow::showOutputSectionsView() {
               new DMFX::OutputSectionWindow(Config, DMFXInfo, MapData, nullptr);
           connect(OutputSectionWindow, &QObject::destroyed, this,
                   [this]() { OutputSectionWindow = nullptr; });
+          if (closeEmptyView(this, OutputSectionWindow, tr("Output Sections")))
+            return nullptr;
         }
         OutputSectionWindow->showWindow();
         return OutputSectionWindow;

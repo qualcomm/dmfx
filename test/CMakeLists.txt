@@ -204,6 +204,12 @@ target_include_directories(copy-on-right-click-probe
                            PRIVATE ${CMAKE_SOURCE_DIR}/dmfx_app/include)
 target_link_libraries(copy-on-right-click-probe PRIVATE DMFXCharts DMFXWidgets)
 
+add_executable(empty-view-notice-probe
+               Utils/empty_view_notice_probe.cpp)
+target_include_directories(empty-view-notice-probe
+                           PRIVATE ${CMAKE_SOURCE_DIR}/dmfx_app/include)
+target_link_libraries(empty-view-notice-probe PRIVATE DMFXLayout DMFXCharts)
+
 add_executable(capture-scratchpad-probe
                Utils/capture_scratchpad_probe.cpp)
 target_include_directories(capture-scratchpad-probe
@@ -434,7 +440,7 @@ set(DMFX_GTEST_TARGETS
     archive-reader-test logger-probe dmfx-shutdown-probe mapdata-api-probe
     size-summary-pie-chart-probe input-analysis-tree-probe symbols-view-probe
     linker-script-file-view-probe maptableview-columns-probe
-    copy-on-right-click-probe capture-scratchpad-probe
+    copy-on-right-click-probe empty-view-notice-probe capture-scratchpad-probe
     output-section-symbols-probe rules-view-probe input-section-symbols-probe
     summary-launch-probe table-size-units-probe summary-slice-probe
     relocatable-input-probe summary-search-probe view-toolbars-probe

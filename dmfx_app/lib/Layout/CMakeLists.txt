@@ -16,6 +16,7 @@ add_library(
   DiffGridLayout.cpp
   DiffWindow.cpp
   ELFDiffWindow.cpp
+  EmptyViewNotice.cpp
   InputSectionGridLayout.cpp
   InputSectionWindow.cpp
   InputAnalysisWindow.cpp

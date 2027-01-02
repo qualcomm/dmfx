@@ -34,7 +34,7 @@ LinkerScriptHierarchyTreeView::LinkerScriptHierarchyTreeView(
 }
 
 bool LinkerScriptHierarchyTreeView::hasView() const {
-  return TreeWidget != nullptr;
+  return TreeWidget && TreeWidget->topLevelItemCount() > 0;
 }
 
 LinkerScriptHierarchyTreeView *LinkerScriptHierarchyTreeView::getView() const {

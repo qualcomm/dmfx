@@ -34,7 +34,9 @@ public:
   void setStatusMessage(
       const QString &message,
       DMFX::StatusMessageSeverity severity = DMFX::StatusMessageSeverity::Info);
-  void showTemporaryMessage(const QString &message, int timeoutMs = 2000);
+  void showTemporaryMessage(
+      const QString &message, int timeoutMs = 2000,
+      DMFX::StatusMessageSeverity severity = DMFX::StatusMessageSeverity::Info);
   void clearStatusMessage();
   QString statusMessage() const { return StatusMessage; }
   DMFX::StatusMessageSeverity statusMessageSeverity() const {

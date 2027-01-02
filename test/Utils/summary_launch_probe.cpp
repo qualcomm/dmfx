@@ -8,6 +8,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QByteArray>
+#include <QLabel>
 #include <QMessageBox>
 #include <QTimer>
 #include <QToolBar>
@@ -91,6 +92,17 @@ void expectMapHeaderFields(const DMFX::MapInfoTableView &view,
     }
     EXPECT_TRUE(found) << ("Map Info field " + expectedField.toStdString());
   }
+}
+
+void expectEmptyViewNotice(const DMFX::SummaryWindow &window,
+                           const char *viewName) {
+  const auto *notification =
+      window.findChild<QLabel *>(QStringLiteral("DMFXEmptyViewNotification"));
+  ASSERT_NE(nullptr, notification) << "find notification";
+  EXPECT_EQ(QStringLiteral("The %1 view has no data to show.")
+                .arg(QString::fromLatin1(viewName)),
+            notification->text());
+  std::cout << viewName << " view reported as empty\n";
 }
 
 } // namespace
@@ -242,7 +254,12 @@ TEST(SummaryLaunch, ParsesInputsAndLaunchesRelatedViews) {
     if (rulesAction)
       rulesAction->trigger();
     auto *rulesWindow = summaryWindow.getRulesWindowForTesting();
-    EXPECT_NE(nullptr, rulesWindow) << "launch Rules window";
+    if (mapData.getRuleVector().empty()) {
+      EXPECT_EQ(nullptr, rulesWindow) << "do not open empty Rules window";
+      expectEmptyViewNotice(summaryWindow, "Rules");
+    } else {
+      EXPECT_NE(nullptr, rulesWindow) << "launch Rules window";
+    }
     if (rulesWindow) {
       EXPECT_TRUE(rulesWindow->validateWindow()) << "validate Rules window";
       std::cout << "Rules action launched\n";
@@ -284,7 +301,12 @@ TEST(SummaryLaunch, ParsesInputsAndLaunchesRelatedViews) {
     segmentsAction->trigger();
   DMFX::SegmentsWindow *segmentsWindow =
       summaryWindow.getSegmentsWindowForTesting();
-  EXPECT_NE(nullptr, segmentsWindow) << "launch Segments window";
+  if (mapData.getSegmentVector().empty()) {
+    EXPECT_EQ(nullptr, segmentsWindow) << "do not open empty Segments window";
+    expectEmptyViewNotice(summaryWindow, "Segments");
+  } else {
+    EXPECT_NE(nullptr, segmentsWindow) << "launch Segments window";
+  }
   if (segmentsWindow) {
     std::cout << "Segments action launched\n";
   }
