@@ -25,6 +25,7 @@ def module_has_expected_api(module: object) -> bool:
         "load_common_symbols",
         "load_trampolines",
         "load_linker_script_files",
+        "load_memory_regions",
         "load_elf_types",
         "load_elf_map_file",
         "load_elf_output_sections",
@@ -47,16 +48,16 @@ def load_dmfx_py_module() -> object:
             "Imported DMFXPy module does not contain expected APIs."
         )
 
-    cwd = Path.cwd().resolve()
+    # Only script-relative locations are searched. The current working
+    # directory must never be a search path for a native extension: running
+    # this script from an attacker-controlled directory would otherwise
+    # import (and execute) their DMFXPy shared library.
     script_dir = Path(__file__).resolve().parent
     candidate_dirs = [
-        cwd / "dmfx_plugin",
-        cwd / "build" / "dmfx_plugin",
         script_dir.parent / "dmbld" / "dmfx_plugin",
         script_dir.parent / "build" / "dmfx_plugin",
         script_dir,
         script_dir / "dmfx_plugin",
-        cwd,
     ]
 
     checked_dirs: list[str] = []
@@ -73,7 +74,9 @@ def load_dmfx_py_module() -> object:
         if not directory.is_dir():
             continue
 
-        if not any(directory.glob("DMFXPy*.so")):
+        if not any(directory.glob("DMFXPy*.so")) and not any(
+            directory.glob("DMFXPy*.pyd")
+        ):
             continue
 
         if directory_str not in sys.path:

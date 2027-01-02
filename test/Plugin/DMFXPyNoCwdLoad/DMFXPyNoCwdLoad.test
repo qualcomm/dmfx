@@ -1,0 +1,9 @@
+#---DMFXPyNoCwdLoad.test- dmfx.py must not load DMFXPy from CWD ------------#
+#BEGIN_COMMENT
+# Verifies dmfx.py fails to import DMFXPy when the only candidate is a
+# DMFXPy.so planted in the current working directory (no PYTHONPATH).
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/check_dmfx_py_no_cwd.py %srcroot/dmfx_plugin/dmfx.py > %t.out
+RUN: %python %testutils/check_contains.py %t.out "does not load DMFXPy from the current working directory"
+#END_TEST
