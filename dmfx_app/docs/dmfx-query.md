@@ -35,7 +35,11 @@ dmfx-query [--map-file <path>] [--text-map <path>] [--gnu-map <path>] [--archive
 - at least one input is required;
 - `--map-file`, `--text-map`, `--gnu-map`, and `--archive` are mutually exclusive;
 - unknown flags fail with usage error;
-- missing flag values fail with usage error.
+- missing flag values fail with usage error;
+- `-o` cannot name an input file, the binary map converted from it, or a
+  fallback or companion file that is loaded with it, such as `app.map.bin` for
+  `--map-file app.map`. The output file is opened only after the input has
+  loaded, so a failed read keeps an existing file.
 
 Exit codes:
 

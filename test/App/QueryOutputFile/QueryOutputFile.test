@@ -1,0 +1,66 @@
+#UNSUPPORTED: windows
+#---QueryOutputFile.test-------- dmfx-query Output File Safety -----------#
+#BEGIN_COMMENT
+# Verifies that dmfx-query -o keeps an existing file when the input cannot be
+# read and refuses to write the report over a file that it reads or converts.
+#END_COMMENT
+#START_TEST
+RUN: printf '# Output Section and Layout \n.text\t0x1000\t0x10 # Offset: 0x20, LMA: 0x1000, Alignment: 0x4, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n' > %t.map
+RUN: %text2binarymap --text-map %t.map -o %t.map.bin
+RUN: cp %t.map %t.saved.map
+RUN: cp %t.map.bin %t.saved.bin
+
+# An unreadable input keeps the previous report.
+RUN: printf 'previous report\n' > %t.report
+RUN: printf 'not a binary map\n' > %t.bad.bin
+RUN: ! %dmfx_query --map-file %t.bad.bin -o %t.report 2> %t.bad.err
+RUN: %filecheck %s --check-prefix=READ-FAILED < %t.bad.err
+RUN: %filecheck %s --check-prefix=KEPT < %t.report
+
+# The report never replaces an input or the map converted from it.
+RUN: ! %dmfx_query --map-file %t.map.bin -o %t.map.bin 2> %t.same.err
+RUN: %filecheck %s --check-prefix=SAME-FILE < %t.same.err
+RUN: cmp %t.saved.bin %t.map.bin
+RUN: ! %dmfx_query --text-map %t.map -o %t.map 2> %t.text.err
+RUN: %filecheck %s --check-prefix=SAME-FILE < %t.text.err
+RUN: cmp %t.saved.map %t.map
+
+# The conversion does not start when the report would replace its result.
+RUN: cp %t.map %t.new.map
+RUN: rm -f %t.new.map.bin
+RUN: ! %dmfx_query --text-map %t.new.map -o %t.new.map.bin 2> %t.new.err
+RUN: %filecheck %s --check-prefix=SAME-FILE < %t.new.err
+RUN: test ! -e %t.new.map.bin
+RUN: printf 'existing file\n' > %t.new.map.bin
+RUN: ! %dmfx_query --text-map %t.new.map -o %t.new.map.bin 2> %t.eld.err
+RUN: %filecheck %s --check-prefix=SAME-FILE < %t.eld.err
+RUN: %filecheck %s --check-prefix=EXISTING < %t.new.map.bin
+RUN: ! %dmfx_query --gnu-map %t.new.map -o %t.new.map.bin 2> %t.gnu.err
+RUN: %filecheck %s --check-prefix=SAME-FILE < %t.gnu.err
+RUN: %filecheck %s --check-prefix=EXISTING < %t.new.map.bin
+
+# Files that are found next to the input are protected too.
+RUN: ! %dmfx_query --map-file %t.map -o %t.map.bin 2> %t.fallback.err
+RUN: %filecheck %s --check-prefix=SAME-FILE < %t.fallback.err
+RUN: cmp %t.saved.bin %t.map.bin
+RUN: %clang %clangOpts -c %p/../RelocatableInputs/Inputs/relocatable_input.c -o %t.app.elf
+RUN: cp %t.app.elf %t.saved.elf
+RUN: cp %t.map.bin %t.app.bin
+RUN: ! %dmfx_query --elf %t.app.elf -o %t.app.bin 2> %t.companion.err
+RUN: %filecheck %s --check-prefix=SAME-FILE < %t.companion.err
+RUN: cmp %t.saved.bin %t.app.bin
+RUN: ! %dmfx_query --map-file %t.app.bin -o %t.app.elf 2> %t.elf.err
+RUN: %filecheck %s --check-prefix=SAME-FILE < %t.elf.err
+RUN: cmp %t.saved.elf %t.app.elf
+
+# A readable input replaces the previous report.
+RUN: %dmfx_query --map-file %t.map.bin --summary-only -o %t.report
+RUN: %filecheck %s --check-prefix=REPORT --implicit-check-not="previous report" < %t.report
+
+READ-FAILED: DMFX[InputReadFailed]
+KEPT: previous report
+SAME-FILE: DMFX[OutputFileIsInput]
+EXISTING: existing file
+REPORT: Query Request
+REPORT: Query Complete
+#END_TEST

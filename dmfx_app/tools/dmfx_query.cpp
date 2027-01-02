@@ -5,15 +5,18 @@
 
 #include <dm/Config/MapConfig.h>
 #include <dm/Core/MapData.h>
+#include <dm/Core/TextMapToBinaryConverter.h>
 #include <dm/Support/Logger.h>
 
 #include "text2binarymap.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 using namespace DMFX;
@@ -32,6 +35,35 @@ void logQueryError(
     const std::vector<DMFX::Logger::DiagnosticField> &fields = {}) {
   DMFX::Logger logger;
   logger.CriticalDiagnostic(code, message, fields);
+}
+
+// Compares paths that may not exist yet, such as a conversion destination.
+bool isSameFile(const std::string &left, const std::string &right) {
+  std::error_code error;
+  if (std::filesystem::equivalent(left, right, error))
+    return true;
+
+  const auto resolve = [](const std::string &path) {
+    std::error_code resolveError;
+    const auto absolutePath = std::filesystem::absolute(path, resolveError);
+    return std::filesystem::weakly_canonical(absolutePath, resolveError);
+  };
+  const auto leftPath = resolve(left);
+  return !leftPath.empty() && leftPath == resolve(right);
+}
+
+bool rejectOutputOverInput(const std::string &outputPath,
+                           const std::vector<std::string> &inputPaths) {
+  if (outputPath.empty())
+    return false;
+  for (const auto &inputPath : inputPaths) {
+    if (!inputPath.empty() && isSameFile(outputPath, inputPath)) {
+      logQueryError("OutputFileIsInput", "Output file is also an input file.",
+                    {{"path", outputPath}, {"input", inputPath}});
+      return true;
+    }
+  }
+  return false;
 }
 
 class ScopedStreamRedirect {
@@ -717,6 +749,18 @@ int main(int argc, char **argv) {
     return 2;
   }
 
+  // Check before converting, because the conversion replaces its destination.
+  std::vector<std::string> inputPaths{mapFilePath, textMapFilePath,
+                                      gnuMapFilePath, archiveFilePath,
+                                      elfFilePath};
+  for (const auto &convertedPath : {textMapFilePath, gnuMapFilePath}) {
+    if (!convertedPath.empty())
+      inputPaths.push_back(
+          TextMapToBinaryConverter::outputPathFor(convertedPath));
+  }
+  if (rejectOutputOverInput(outputFilePath, inputPaths))
+    return 1;
+
   if (!textMapFilePath.empty()) {
     if (!createBinaryMap(textMapFilePath, mapFilePath, std::cerr,
                          MapInputFormat::EldText))
@@ -726,18 +770,6 @@ int main(int argc, char **argv) {
     if (!createBinaryMap(gnuMapFilePath, mapFilePath, std::cerr,
                          MapInputFormat::GnuLdBfd))
       return 1;
-  }
-
-  std::ofstream outputFile;
-  ScopedStreamRedirect outputRedirect(std::cout);
-  if (!outputFilePath.empty()) {
-    outputFile.open(outputFilePath, std::ios::out | std::ios::trunc);
-    if (!outputFile.is_open()) {
-      logQueryError("OutputFileOpenFailed", "Failed to open output file.",
-                    {{"path", outputFilePath}});
-      return 1;
-    }
-    outputRedirect.redirect(outputFile.rdbuf());
   }
 
   MapConfig config;
@@ -759,6 +791,24 @@ int main(int argc, char **argv) {
     logQueryError("InputReadFailed", "Failed to read input file.",
                   {{"option", option}, {"path", path}});
     return 1;
+  }
+
+  // Fallback and companion files are known only after loading.
+  if (rejectOutputOverInput(outputFilePath, mapData.getLoadedFiles()))
+    return 1;
+
+  // Open the output only after the input has loaded, so a failed run keeps an
+  // existing file.
+  std::ofstream outputFile;
+  ScopedStreamRedirect outputRedirect(std::cout);
+  if (!outputFilePath.empty()) {
+    outputFile.open(outputFilePath, std::ios::out | std::ios::trunc);
+    if (!outputFile.is_open()) {
+      logQueryError("OutputFileOpenFailed", "Failed to open output file.",
+                    {{"path", outputFilePath}});
+      return 1;
+    }
+    outputRedirect.redirect(outputFile.rdbuf());
   }
 
   printHeading("Query Request");

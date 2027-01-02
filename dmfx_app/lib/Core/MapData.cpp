@@ -716,6 +716,11 @@ const DMFX::MapData::MapFile &DMFX::MapData::getMapFile() const {
   return MapFileData;
 }
 
+const std::vector<std::string> &DMFX::MapData::getLoadedFiles() const {
+  ensureBinaryMapLoaded();
+  return LoadedFiles;
+}
+
 bool DMFX::MapData::ensureBinaryMapLoaded() const {
   if (BinaryMapLoaded)
     return BinaryMapLoadSucceeded;
@@ -748,6 +753,7 @@ bool DMFX::MapData::ensureBinaryMapLoaded() const {
   if (hasMapInput && !mapLooksLikeArchive) {
     for (const auto &candidate : buildBinaryCandidates(mapFilename)) {
       if (readBinaryMapFromFile(candidate)) {
+        LoadedFiles.push_back(candidate);
         binaryLoaded = true;
         break;
       }
@@ -755,6 +761,7 @@ bool DMFX::MapData::ensureBinaryMapLoaded() const {
   } else if (!elfFilename.empty()) {
     for (const auto &candidate : buildCompanionBinaryCandidates(elfFilename)) {
       if (readBinaryMapFromFile(candidate)) {
+        LoadedFiles.push_back(candidate);
         binaryLoaded = true;
         break;
       }
@@ -778,6 +785,7 @@ bool DMFX::MapData::ensureBinaryMapLoaded() const {
 
   for (const auto &candidate : elfCandidates) {
     if (populateFromELF(candidate)) {
+      LoadedFiles.push_back(candidate);
       elfLoaded = true;
       break;
     }
@@ -797,6 +805,7 @@ bool DMFX::MapData::ensureBinaryMapLoaded() const {
   if (!binaryLoaded) {
     for (const auto &candidate : archiveCandidates) {
       if (populateFromArchive(candidate)) {
+        LoadedFiles.push_back(candidate);
         archiveLoaded = true;
         binaryLoaded = true;
         break;

@@ -228,6 +228,9 @@ public:
 
   int readBinaryMap();
   const MapFile &getMapFile() const;
+  // Files that supplied the loaded data, including fallback and companion files
+  // found next to the configured inputs.
+  const std::vector<std::string> &getLoadedFiles() const;
 
   // Lazily deserialized binary map accessors.
   const std::vector<const OutputSection *> &getOutputSectionVector() const;
@@ -354,6 +357,7 @@ private:
   mutable std::vector<ProgramHeaderELFInfo> ELFProgramHeaderInfo{};
   mutable ELFFileType FileType = ELFFileType::Unknown;
   mutable std::string ELFInputFileName{};
+  mutable std::vector<std::string> LoadedFiles{};
 };
 
 // Convenience aliases for the bitsery structs. Older code in Widgets expects
