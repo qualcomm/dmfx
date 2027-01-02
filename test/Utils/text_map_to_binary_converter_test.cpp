@@ -313,3 +313,51 @@ TEST_F(TextMapConverter, HexagonReproducer) {
             reproducerMapFile.elfTypes.elf_section_flags.at(0x10000000));
   ASSERT_EQ(2, reproducerMapFile.resolvedSymbols.size());
 }
+
+TEST_F(TextMapConverter, LayoutOwnerAbsentFromLoadIsKept) {
+  TextMapToBinaryConverter converter;
+  std::string error;
+  BinarySchema::MaxSizes limits{BinarySchema::DefaultStringSize,
+                                std::numeric_limits<uint32_t>::max()};
+  {
+    std::ofstream map(textMapPath);
+    ASSERT_TRUE(map.good());
+    map << "# Linker from Test Vendor Version 9.8.7\n"
+           "# Linker based on LLVM version: 19.2\n"
+           "# CPU Architecture Version: rv64\n"
+           "# CommandLine : ld.eld -m elf64lriscv -o sample.elf\n"
+           "Linker Script and memory map\n"
+           "LOAD other.o\n"
+           "Entry point: function_one\n"
+           "\n# Output Section and Layout \n"
+           "text\t0x1000\t0x40 # Offset: 0x80, LMA: 0x2000, Alignment: "
+           "0x10, Flags: SHF_ALLOC|SHF_EXECINSTR, Type: SHT_PROGBITS\n"
+           ".text.part\t0x1010\t0x10\tC:\\Program Files (x86)\\libsample.a"
+           "(member.o)\t#SHT_PROGBITS,SHF_ALLOC|SHF_EXECINSTR,16\n"
+           "\t0x1010\t\tfunction_one\n";
+  }
+
+  std::string generatedPath;
+  ASSERT_TRUE(converter.convert(textMapPath, generatedPath, error));
+  BinarySchema::MapFile mapFile{};
+  std::ifstream input(generatedPath, std::ios::binary);
+  const auto state = bitsery::quickDeserialization(
+      limits, bitsery::InputStreamAdapter{input}, mapFile);
+  ASSERT_EQ(bitsery::ReaderError::NoError, state.first);
+
+  // The layout section is kept even though its owner is absent from LOAD,
+  // and the parentheses in the archive path do not corrupt the split.
+  ASSERT_EQ(2, mapFile.inputSections.size());
+  ASSERT_EQ(2, mapFile.resolvedSymbols.size());
+  ASSERT_EQ("function_one",
+            mapFile.strings[mapFile.resolvedSymbols[1].symbol_name_id]);
+  bool foundMember = false;
+  for (const auto &record : mapFile.inputTableRecords) {
+    if (mapFile.strings[record.member_or_object_file_id] == "member.o") {
+      foundMember = true;
+      ASSERT_EQ("C:\\Program Files (x86)\\libsample.a",
+                mapFile.strings[record.archive_file_entry_id]);
+    }
+  }
+  ASSERT_TRUE(foundMember);
+}

@@ -148,3 +148,55 @@ TEST(GnuMapConverter, ConvertsSectionsSymbolsAndDiagnostics) {
   ASSERT_NE(std::string::npos,
             converter.informationalMessages()[6].find("Trampoline"));
 }
+
+TEST(GnuMapConverter, BareHexNumbersAndDotlessSectionNames) {
+  QTemporaryDir temporaryDirectory;
+  ASSERT_TRUE(temporaryDirectory.isValid());
+  const std::string gnuMapPath =
+      temporaryDirectory.filePath("unit.map").toStdString();
+  {
+    std::ofstream map(gnuMapPath);
+    ASSERT_TRUE(map.good());
+    map << "GNU ld (GNU Binutils) 2.42\n"
+           "Linker script and memory map\n"
+           "\n"
+           "LOAD sample.o\n"
+           "\n"
+           "ram 2000 10\n"
+           " mysec 2000 10 sample.o\n"
+           "                2000 my_symbol\n";
+  }
+
+  TextMapToBinaryConverter converter;
+  std::string generatedPath;
+  std::string error;
+  ASSERT_TRUE(converter.convert(gnuMapPath, generatedPath, error,
+                                TextMapToBinaryConverter::InputFormat::GnuLdBfdMap));
+
+  BinarySchema::MapFile gnuMapFile{};
+  std::ifstream input(generatedPath, std::ios::binary);
+  BinarySchema::MaxSizes limits{BinarySchema::DefaultStringSize,
+                                std::numeric_limits<uint32_t>::max()};
+  const auto state = bitsery::quickDeserialization(
+      limits, bitsery::InputStreamAdapter{input}, gnuMapFile);
+  ASSERT_EQ(bitsery::ReaderError::NoError, state.first);
+
+  // Dot-less output section name is kept, and bare numeric fields are hex.
+  ASSERT_EQ(2, gnuMapFile.outputSections.size());
+  const auto &ram = gnuMapFile.outputSections[1];
+  ASSERT_EQ("ram", gnuMapFile.strings[ram.output_section_name_id]);
+  ASSERT_EQ(0x2000, ram.virtual_address);
+  ASSERT_EQ(0x10, ram.output_section_size);
+
+  ASSERT_EQ(2, gnuMapFile.inputSections.size());
+  const auto &mysec = gnuMapFile.inputSections[1];
+  ASSERT_EQ("mysec", gnuMapFile.strings[mysec.input_section_id]);
+  ASSERT_EQ(0x2000, mysec.virtual_address);
+  ASSERT_EQ(0x10, mysec.section_size);
+  ASSERT_EQ(1, mysec.output_section_id);
+
+  ASSERT_EQ(2, gnuMapFile.resolvedSymbols.size());
+  ASSERT_EQ("my_symbol",
+            gnuMapFile.strings[gnuMapFile.resolvedSymbols[1].symbol_name_id]);
+  ASSERT_EQ(0x2000, gnuMapFile.resolvedSymbols[1].symbol_value);
+}

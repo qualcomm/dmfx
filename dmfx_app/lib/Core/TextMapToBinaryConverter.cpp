@@ -134,12 +134,9 @@ bool parseGnuUnsigned(std::string_view text, uint64_t &value) {
   if (text.rfind("0x", 0) == 0 || text.rfind("0X", 0) == 0)
     return parseUnsigned(text, value);
 
-  const bool hasHexAlpha =
-      std::any_of(text.begin(), text.end(), [](char ch) -> bool {
-        const unsigned char byte = static_cast<unsigned char>(ch);
-        return std::isalpha(byte) != 0;
-      });
-  const int base = hasHexAlpha ? 16 : 10;
+  // GNU ld.bfd map numeric fields are hexadecimal, with or without a
+  // 0x prefix; a digits-only token such as 401000 is hex, not decimal.
+  const int base = 16;
   const auto result =
       std::from_chars(text.data(), text.data() + text.size(), value, base);
   return result.ec == std::errc{} && result.ptr == text.data() + text.size();
@@ -171,10 +168,21 @@ bool parseFlags(const std::string &text, uint32_t &flags,
 }
 
 std::pair<std::string, std::string> splitOwner(const std::string &owner) {
-  const auto open = owner.find('(');
-  if (open != std::string::npos && owner.back() == ')')
-    return {owner.substr(open + 1, owner.size() - open - 2),
-            owner.substr(0, open)};
+  if (!owner.empty() && owner.back() == ')') {
+    // Split at the '(' that introduces the member: the last '(' whose
+    // remainder contains no path separator or another '('. This keeps
+    // parentheses inside archive paths, e.g.
+    // "C:\Program Files (x86)\lib.a(foo.o)".
+    for (auto open = owner.rfind('('); open != std::string::npos;) {
+      const std::string member =
+          owner.substr(open + 1, owner.size() - open - 2);
+      if (member.find_first_of("/\\(") == std::string::npos)
+        return {member, owner.substr(0, open)};
+      if (open == 0)
+        break;
+      open = owner.rfind('(', open - 1);
+    }
+  }
   return {owner, ""};
 }
 
@@ -257,14 +265,20 @@ bool TextMapToBinaryConverter::parse(std::istream &input, MapFile &mapFile,
                                      std::string &errorMessage,
                                      InputFormat format) {
   if (format == InputFormat::GnuLdBfdMap) {
+    // Section names need not start with '.' (e.g. a script-defined `ram`
+    // output section or a dot-less input section). The structured patterns
+    // require address+size/owner fields, so a bare name token is safe there;
+    // header-only patterns additionally accept identifier-like names.
     static const std::regex outputPattern(
-        R"(^(\.[^\s]*)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)(?:\s+.*)?$)");
-    static const std::regex outputHeaderOnlyPattern(R"(^(\.[^\s]*)\s*$)");
+        R"(^([^\s]+)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)(?:\s+.*)?$)");
+    static const std::regex outputHeaderOnlyPattern(
+        R"(^((\.[^\s]*)|([A-Za-z_][^\s]*))\s*$)");
     static const std::regex outputContinuationPattern(
         R"(^\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)(?:\s+.*)?$)");
     static const std::regex inputPattern(
-        R"(^\s+(\.[^\s]*)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(.+?)\s*$)");
-    static const std::regex inputHeaderOnlyPattern(R"(^\s+(\.[^\s]*)\s*$)");
+        R"(^\s+([^\s]+)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(.+?)\s*$)");
+    static const std::regex inputHeaderOnlyPattern(
+        R"(^\s+((\.[^\s]*)|([A-Za-z_][^\s]*))\s*$)");
     static const std::regex inputContinuationPattern(
         R"(^\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(0x[0-9a-fA-F]+|[0-9A-Fa-f]+)\s+(.+?)\s*$)");
     static const std::regex symbolPattern(
@@ -877,8 +891,11 @@ bool TextMapToBinaryConverter::parse(std::istream &input, MapFile &mapFile,
       if (!loadedInputs.empty() &&
           std::find(loadedInputs.begin(), loadedInputs.end(),
                     std::make_pair(member, archive)) == loadedInputs.end()) {
-        currentInput = nullptr;
-        continue;
+        // Owner absent from LOAD records (e.g. a plain-object reproducer
+        // LOAD whose stripped form does not match): keep the section, in
+        // first layout occurrence order, instead of silently dropping it
+        // and its following symbols.
+        loadedInputs.emplace_back(member, archive);
       }
       InputKey key{archive, member, match[2].str(), currentOutputSection,
                    match[3].str() == "<GC>"};
