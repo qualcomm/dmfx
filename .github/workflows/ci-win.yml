@@ -266,6 +266,24 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $archive = Join-Path $env:DOWNLOAD_DIR "eld/install-windows-toolset.zip"
           if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) { throw "Missing SDK archive: $archive" }
+          # Validate zip members before extraction: no absolute/drive/parent
+          # paths and no symlinks (the extracted tools are executed below).
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+            foreach ($entry in $zip.Entries) {
+              $name = $entry.FullName.Replace('\', '/')
+              $unixMode = ($entry.ExternalAttributes -shr 16) -band 0xFFFF
+              if ($name.StartsWith('/') -or $name -match '^[A-Za-z]:' -or ($name.Split('/') -contains '..')) {
+                throw "Unsafe path in ELD SDK zip: $name"
+              }
+              if (($unixMode -band 0xF000) -eq 0xA000) {
+                throw "Symlink entry in ELD SDK zip: $name"
+              }
+            }
+          } finally {
+            $zip.Dispose()
+          }
           $sdkParent = Split-Path -Parent $env:SDK_DIR
           7z x "$archive" "-o$sdkParent" -y 2>&1 | Tee-Object -FilePath "$env:LOG_DIR/extract-eld.log"
           if ($LASTEXITCODE -ne 0) { throw "Archive extraction failed: $archive" }

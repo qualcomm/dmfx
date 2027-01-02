@@ -263,42 +263,71 @@ jobs:
           import urllib.parse
           import urllib.request
 
-          run_id = os.environ.get("QT_RUN_ID", "").strip()
-          if run_id:
-              if not run_id.isdecimal():
-                  raise SystemExit("::error::qt_run_id must be a numeric workflow run ID")
-          else:
-              latest = None
-              page = 1
-              while True:
-                  query = urllib.parse.urlencode({
-                      "name": "qt6-ubuntu24-x86_64", "per_page": 100, "page": page
-                  })
-                  request = urllib.request.Request(
-                      f"https://api.github.com/repos/qualcomm/dmfx/actions/artifacts?{query}",
-                      headers={
-                          "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
-                          "Accept": "application/vnd.github+json",
-                          "X-GitHub-Api-Version": "2022-11-28",
-                      },
-                  )
-                  with urllib.request.urlopen(request, timeout=60) as response:
-                      artifacts = json.load(response)["artifacts"]
-                  for artifact in artifacts:
-                      if artifact["name"] != "qt6-ubuntu24-x86_64" or artifact["expired"]:
-                          continue
-                      if latest is None or (artifact["created_at"], artifact["id"]) > (latest["created_at"], latest["id"]):
-                          latest = artifact
-                  if len(artifacts) < 100:
-                      break
-                  page += 1
-              if latest is None:
-                  raise SystemExit("::error::No non-expired qt6-ubuntu24-x86_64 artifact found in qualcomm/dmfx")
-              run_id = str(latest["workflow_run"]["id"])
-              print(f"Selected artifact {latest['id']} created at {latest['created_at']}")
+          requested_run = os.environ.get("QT_RUN_ID", "").strip()
+          if requested_run and not requested_run.isdecimal():
+              raise SystemExit("::error::qt_run_id must be a numeric workflow run ID")
+
+          def api(path):
+              request = urllib.request.Request(
+                  f"https://api.github.com/repos/qualcomm/dmfx/actions/{path}",
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+              )
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  return json.load(response)
+
+          workflow_id = api("workflows/qt.yml")["id"]
+          # Mirror ci-win.yml: only artifacts from a successful, completed
+          # qt.yml run on the default branch (or an explicitly requested
+          # run of that workflow) may be selected.
+          endpoint = f"runs/{requested_run}/artifacts" if requested_run else "artifacts"
+          candidates = []
+          page = 1
+          while True:
+              query = urllib.parse.urlencode({
+                  "name": "qt6-ubuntu24-x86_64", "per_page": 100, "page": page
+              })
+              artifacts = api(f"{endpoint}?{query}")["artifacts"]
+              candidates.extend(
+                  artifact for artifact in artifacts
+                  if artifact["name"] == "qt6-ubuntu24-x86_64"
+                  and not artifact["expired"]
+                  and artifact["size_in_bytes"] > 0
+              )
+              if len(artifacts) < 100:
+                  break
+              page += 1
+
+          selected = None
+          runs = {}
+          for artifact in sorted(
+              candidates, key=lambda item: (item["created_at"], item["id"]), reverse=True
+          ):
+              run_id = requested_run or str(artifact["workflow_run"]["id"])
+              if run_id not in runs:
+                  runs[run_id] = api(f"runs/{run_id}")
+              run = runs[run_id]
+              if (
+                  run["workflow_id"] == workflow_id
+                  and run["status"] == "completed"
+                  and run["conclusion"] == "success"
+                  and run["event"] in ("push", "schedule", "workflow_dispatch")
+                  and (requested_run or run["head_branch"] == "main")
+              ):
+                  selected = (artifact, run)
+                  break
+          if selected is None:
+              raise SystemExit("::error::No non-expired qt6-ubuntu24-x86_64 artifact from a successful qt.yml run in qualcomm/dmfx")
+          artifact, run = selected
+          run_id = str(run["id"])
+          print(f"Selected artifact {artifact['id']} created at {artifact['created_at']}")
 
           print(f"Qt source: qualcomm/dmfx run {run_id}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"artifact_id={artifact['id']}\n")
               output.write(f"run_id={run_id}\n")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
               summary.write(f"- Qt dependency: qt6-ubuntu24-x86_64 from qualcomm/dmfx run {run_id}\n")
@@ -307,11 +336,13 @@ jobs:
       - name: Download Qt libraries
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: qt6-ubuntu24-x86_64
+          artifact-ids: ${{ steps.qt-artifact.outputs.artifact_id }}
           path: ${{ runner.temp }}/qt-artifact
           github-token: ${{ github.token }}
           repository: qualcomm/dmfx
           run-id: ${{ steps.qt-artifact.outputs.run_id }}
+          merge-multiple: true
+          digest-mismatch: error
 
       - name: Extract dependency artifacts
         run: |
@@ -347,8 +378,27 @@ jobs:
                       if target != root and not target.startswith(root + "/"):
                           raise SystemExit(f"::error::Non-relocatable SDK link: {member.name} -> {member.linkname}")
               archive.extractall(destination.parent, members=members)
+          # Qt tarball: same member/link validation as the ELD tar above
+          # (top-level directory is qt-install, see qt.yml packaging).
+          root = "qt-install"
+          destination = Path(os.environ["DEPS_DIR"])
+          with tarfile.open(Path(os.environ["RUNNER_TEMP"]) / "qt-artifact" / "qt6-ubuntu24-x86_64.tar.xz", "r:xz") as archive:
+              members = archive.getmembers()
+              links = {posixpath.normpath(member.name) for member in members if member.issym() or member.islnk()}
+              for member in members:
+                  path = PurePosixPath(member.name)
+                  if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != root:
+                      raise SystemExit(f"::error::Unexpected Qt archive path: {member.name}")
+                  if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
+                      raise SystemExit(f"::error::Unsupported Qt archive entry: {member.name}")
+                  if any(str(parent) in links for parent in path.parents):
+                      raise SystemExit(f"::error::Qt archive entry traverses a link: {member.name}")
+                  if member.issym() or member.islnk():
+                      target = posixpath.normpath(posixpath.join(str(path.parent), member.linkname) if member.issym() else member.linkname)
+                      if target != root and not target.startswith(root + "/"):
+                          raise SystemExit(f"::error::Non-relocatable Qt link: {member.name} -> {member.linkname}")
+              archive.extractall(destination, members=members)
           PY
-          tar -xJf "$RUNNER_TEMP/qt-artifact/qt6-ubuntu24-x86_64.tar.xz" -C "$DEPS_DIR"
           if [[ ! -e "$TOOLCHAIN_DIR/bin/hexagon-clang" ]]; then
             cat > "$TOOLCHAIN_DIR/bin/hexagon-clang" <<'EOF'
           #!/usr/bin/env bash
