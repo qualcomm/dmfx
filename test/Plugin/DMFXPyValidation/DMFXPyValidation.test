@@ -1,0 +1,11 @@
+#---DMFXPyValidation.test---------------- DMFXPy Map Validation ------------#
+#BEGIN_COMMENT
+# Verifies DMFXPy rejects a binary map with an out-of-range rule reference
+# (in both load_full_map_file and MapFile.from_bytes) while accepting the
+# same map with valid references.
+#END_COMMENT
+#START_TEST
+RUN: mkdir -p %t.dir
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/check_dmfxpy_validation.py %t.dir > %t.out
+RUN: %python %testutils/check_contains.py %t.out "DMFXPy rejects out-of-range references"
+#END_TEST

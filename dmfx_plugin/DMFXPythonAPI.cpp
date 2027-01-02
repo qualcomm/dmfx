@@ -6,6 +6,10 @@
 #include <dm/Core/LLVMELFReader.h>
 #include <fstream>
 #include <limits>
+#include <map>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <stdexcept>
@@ -65,6 +69,194 @@ void validateDeserialization(const std::pair<bitsery::ReaderError, bool> &state,
   }
 }
 
+// Pre-memoryRegions/linkerScriptFiles wire layout, mirroring the legacy
+// fallback in MapData::readBinaryMapFromFile. Keep in sync with
+// dmfx_app/lib/Core/MapData.cpp.
+struct LegacyMapFile {
+  DMFXMapHeader header;
+  std::vector<std::string> strings;
+  std::vector<DMFXOutputSection> outputSections;
+  std::vector<DMFXRule> rules;
+  std::vector<DMFXSegment> segments;
+  std::vector<DMFXOutputSectionPadding> outputSectionPaddings;
+  std::vector<DMFXInputTable> inputTableRecords;
+  std::vector<DMFXInputSection> inputSections;
+  std::vector<DMFXFragment> fragments;
+  std::vector<DMFXSymbol> resolvedSymbols;
+  std::vector<DMFXCommonSymbol> commonSymbols;
+  std::vector<DMFXTrampoline> trampolines;
+  DMFXELFTypes elfTypes;
+
+  template <typename S> void serialize(S &s) {
+    s.object(header);
+    DMFX::BinarySchema::serializeStringVectorWithMaxElements(s, strings);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s,
+                                                             outputSections);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s, rules);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s, segments);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(
+        s, outputSectionPaddings);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s,
+                                                             inputTableRecords);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s, inputSections);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s, fragments);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s,
+                                                             resolvedSymbols);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s, commonSymbols);
+    DMFX::BinarySchema::serializeObjectVectorWithMaxElements(s, trampolines);
+    s.object(elfTypes);
+  }
+};
+
+// Mirrors validateBinaryMapFile in dmfx_app/lib/Core/MapData.cpp so the
+// Python and C++ readers accept/reject the same files.
+bool validateMapFileReferences(const DMFXMapFile &mapFile) {
+  const size_t stringCount = mapFile.strings.size();
+  const size_t outputSectionCount = mapFile.outputSections.size();
+  const size_t segmentCount = mapFile.segments.size();
+  const size_t ruleCount = mapFile.rules.size();
+  const size_t memoryRegionCount = mapFile.memoryRegions.size();
+  const size_t inputTableCount = mapFile.inputTableRecords.size();
+  const size_t inputSectionCount = mapFile.inputSections.size();
+  const size_t resolvedSymbolCount = mapFile.resolvedSymbols.size();
+
+  if (stringCount == 0 &&
+      (outputSectionCount != 0 || segmentCount != 0 ||
+       !mapFile.outputSectionPaddings.empty() || inputTableCount != 0 ||
+       inputSectionCount != 0 || !mapFile.fragments.empty() ||
+       resolvedSymbolCount != 0 || !mapFile.commonSymbols.empty() ||
+       !mapFile.trampolines.empty() || !mapFile.linkerScriptFiles.empty()))
+    return false;
+
+  auto isStringIDValid = [stringCount](uint64_t id) {
+    return id < stringCount;
+  };
+  auto isOutputSectionIDValid = [outputSectionCount](uint64_t id) {
+    return id < outputSectionCount;
+  };
+
+  if (mapFile.header.entry_symbol_id != 0 &&
+      mapFile.header.entry_symbol_id >= resolvedSymbolCount)
+    return false;
+
+  for (const auto &region : mapFile.memoryRegions) {
+    if (!isStringIDValid(region.memory_region_name_id) ||
+        !isStringIDValid(region.attributes_id))
+      return false;
+  }
+  for (size_t index = 0; index < mapFile.rules.size(); ++index) {
+    const auto &rule = mapFile.rules[index];
+    if (rule.rule_id != index ||
+        (rule.output_section_id != 0 &&
+         !isOutputSectionIDValid(rule.output_section_id)) ||
+        !isStringIDValid(rule.rule_string_id))
+      return false;
+  }
+  for (const auto &section : mapFile.outputSections) {
+    if (!isStringIDValid(section.output_section_name_id))
+      return false;
+    auto regionValid = [memoryRegionCount](uint64_t id) {
+      return id == 0 || id < memoryRegionCount;
+    };
+    if (!regionValid(section.memory_region_vma_id) ||
+        !regionValid(section.memory_region_lma_id))
+      return false;
+    for (const auto segmentID : section.segment_id) {
+      if (segmentID >= segmentCount)
+        return false;
+    }
+    for (const auto ruleID : section.rule_id) {
+      if (ruleID >= ruleCount)
+        return false;
+    }
+  }
+  for (const auto &segment : mapFile.segments) {
+    if (!(segment.segment_name_id == 0 ||
+          isStringIDValid(segment.segment_name_id)))
+      return false;
+    for (const auto id : segment.output_section_id) {
+      if (!isOutputSectionIDValid(id))
+        return false;
+    }
+  }
+  for (const auto &padding : mapFile.outputSectionPaddings) {
+    if (!isOutputSectionIDValid(padding.output_section_id))
+      return false;
+  }
+  for (const auto &inputTable : mapFile.inputTableRecords) {
+    if (!(inputTable.member_or_object_file_id == 0 ||
+          isStringIDValid(inputTable.member_or_object_file_id)) ||
+        !(inputTable.archive_file_entry_id == 0 ||
+          isStringIDValid(inputTable.archive_file_entry_id)))
+      return false;
+  }
+  for (const auto &inputSection : mapFile.inputSections) {
+    if (inputSection.input_file_id >= inputTableCount ||
+        !isOutputSectionIDValid(inputSection.output_section_id) ||
+        !isStringIDValid(inputSection.input_section_id) ||
+        (inputSection.linker_script_rule_id != 0 &&
+         inputSection.linker_script_rule_id >= ruleCount))
+      return false;
+  }
+  for (const auto &fragment : mapFile.fragments) {
+    if (fragment.fragment_owning_section_id >= inputSectionCount)
+      return false;
+  }
+  for (const auto &symbol : mapFile.resolvedSymbols) {
+    if (!isStringIDValid(symbol.symbol_name_id) ||
+        symbol.input_file_id >= inputTableCount ||
+        (symbol.input_section_id != 0 &&
+         symbol.input_section_id >= inputSectionCount))
+      return false;
+  }
+  for (const auto &commonSymbol : mapFile.commonSymbols) {
+    if (!isStringIDValid(commonSymbol.common_symbol_id) ||
+        !isOutputSectionIDValid(commonSymbol.output_section_id) ||
+        commonSymbol.input_file_id >= inputTableCount ||
+        commonSymbol.resolved_symbol_id >= resolvedSymbolCount)
+      return false;
+  }
+  for (const auto &trampoline : mapFile.trampolines) {
+    if (trampoline.trampoline_symbol_id >= resolvedSymbolCount ||
+        trampoline.target_symbol_id >= resolvedSymbolCount ||
+        !isOutputSectionIDValid(trampoline.output_section_id))
+      return false;
+  }
+  for (size_t index = 0; index < mapFile.linkerScriptFiles.size(); ++index) {
+    if (mapFile.linkerScriptFiles[index].file_id != index)
+      return false;
+  }
+  return true;
+}
+
+// Mirrors deduplicateMemoryRegions in MapData.cpp.
+void deduplicateMemoryRegions(DMFXMapFile &mapFile) {
+  if (mapFile.memoryRegions.empty())
+    return;
+  using RegionKey = std::tuple<std::string, uint64_t, uint64_t, std::string>;
+  std::map<RegionKey, uint32_t> regionIDs;
+  std::vector<DMFXMemoryRegion> regions{mapFile.memoryRegions[0]};
+  std::vector<uint32_t> remappedIDs(mapFile.memoryRegions.size(), 0);
+  for (size_t index = 1; index < mapFile.memoryRegions.size(); ++index) {
+    const auto &region = mapFile.memoryRegions[index];
+    const RegionKey key{mapFile.strings[region.memory_region_name_id],
+                        region.origin, region.length,
+                        mapFile.strings[region.attributes_id]};
+    const auto inserted =
+        regionIDs.emplace(key, static_cast<uint32_t>(regions.size()));
+    remappedIDs[index] = inserted.first->second;
+    if (inserted.second)
+      regions.push_back(region);
+  }
+  for (auto &section : mapFile.outputSections) {
+    if (section.memory_region_vma_id < remappedIDs.size())
+      section.memory_region_vma_id = remappedIDs[section.memory_region_vma_id];
+    if (section.memory_region_lma_id < remappedIDs.size())
+      section.memory_region_lma_id = remappedIDs[section.memory_region_lma_id];
+  }
+  mapFile.memoryRegions = std::move(regions);
+}
+
 DMFXMapFile loadMapFileFromPath(const std::string &map_file_path) {
   std::ifstream file(map_file_path, std::ios::in | std::ios::binary);
   if (!file.is_open()) {
@@ -83,7 +275,35 @@ DMFXMapFile loadMapFileFromPath(const std::string &map_file_path) {
   auto max_sizes = getMapFileMaxSizes(static_cast<size_t>(fileSize));
   auto state = bitsery::quickDeserialization(
       max_sizes, bitsery::InputStreamAdapter{file}, map_file);
-  validateDeserialization(state, map_file_path);
+  if (state.first != bitsery::ReaderError::NoError || !state.second) {
+    // Legacy wire layout fallback, mirroring MapData.
+    file.clear();
+    file.seekg(0, std::ios::beg);
+    LegacyMapFile legacy;
+    auto legacyState = bitsery::quickDeserialization(
+        max_sizes, bitsery::InputStreamAdapter{file}, legacy);
+    validateDeserialization(legacyState, map_file_path);
+    map_file = DMFXMapFile{};
+    map_file.header = std::move(legacy.header);
+    map_file.strings = std::move(legacy.strings);
+    map_file.outputSections = std::move(legacy.outputSections);
+    map_file.rules = std::move(legacy.rules);
+    map_file.segments = std::move(legacy.segments);
+    map_file.outputSectionPaddings = std::move(legacy.outputSectionPaddings);
+    map_file.inputTableRecords = std::move(legacy.inputTableRecords);
+    map_file.inputSections = std::move(legacy.inputSections);
+    map_file.fragments = std::move(legacy.fragments);
+    map_file.resolvedSymbols = std::move(legacy.resolvedSymbols);
+    map_file.commonSymbols = std::move(legacy.commonSymbols);
+    map_file.trampolines = std::move(legacy.trampolines);
+    map_file.elfTypes = std::move(legacy.elfTypes);
+  }
+  if (!validateMapFileReferences(map_file)) {
+    throw std::runtime_error("Invalid binary map references in " +
+                             map_file_path +
+                             ": corrupt data or schema mismatch.");
+  }
+  deduplicateMemoryRegions(map_file);
   return map_file;
 }
 
@@ -200,6 +420,14 @@ void deserializeStructFromBytes(T &value, py::bytes data,
       value);
 
   validateDeserialization(state, source_name);
+  if constexpr (std::is_same_v<T, DMFXMapFile>) {
+    if (!validateMapFileReferences(value)) {
+      throw std::runtime_error("Invalid binary map references in " +
+                               source_name +
+                               ": corrupt data or schema mismatch.");
+    }
+    deduplicateMemoryRegions(value);
+  }
 }
 
 template <typename T>
