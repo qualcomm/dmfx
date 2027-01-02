@@ -1588,6 +1588,7 @@ DMFX::MapData::buildOutputSectionSymbolDiff(const DMFX::MapData *oldMapData,
     std::string outputSectionName;
     uint64_t symbolValue = 0;
     uint64_t symbolSize = 0;
+    uint32_t symbolBinding = 0;
   };
 
   std::map<std::string, OutputSectionSymbolDiff> sectionDiffs;
@@ -1697,6 +1698,7 @@ DMFX::MapData::buildOutputSectionSymbolDiff(const DMFX::MapData *oldMapData,
           getOutputSectionNameFromSymbol(mapData, symbol);
       descriptor.symbolValue = symbol.symbol_value;
       descriptor.symbolSize = symbol.symbol_size;
+      descriptor.symbolBinding = symbol.symbol_binding;
 
       descriptor.key = descriptor.symbolName + "\n" + descriptor.archiveName +
                        "\n" + descriptor.objectName + "\n" +
@@ -1738,6 +1740,8 @@ DMFX::MapData::buildOutputSectionSymbolDiff(const DMFX::MapData *oldMapData,
           if (oldSymbol.symbolSize == newSymbol.symbolSize)
             ++exactMatches;
           if (oldSymbol.outputSectionName == newSymbol.outputSectionName)
+            ++exactMatches;
+          if (oldSymbol.symbolBinding == newSymbol.symbolBinding)
             ++exactMatches;
 
           const uint64_t valueDelta =
@@ -1803,6 +1807,7 @@ DMFX::MapData::buildOutputSectionSymbolDiff(const DMFX::MapData *oldMapData,
     const bool isModified =
         oldSymbol.symbolValue != newSymbol.symbolValue ||
         oldSymbol.symbolSize != newSymbol.symbolSize ||
+        oldSymbol.symbolBinding != newSymbol.symbolBinding ||
         oldSymbol.outputSectionName != newSymbol.outputSectionName;
     if (!isModified)
       continue;

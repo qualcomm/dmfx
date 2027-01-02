@@ -45,6 +45,12 @@ def create(filename, new):
             DMFXPy, symbol_name_id=string_id('symbol_' + name),
             input_section_id=len(inputs) - 1, input_file_id=1,
             symbol_size=2 if new else 1, is_object_type=True))
+    # Same symbol in .text (input index 1) differing only by binding:
+    # Global (0) in the old build, Weak (1) in the new build.
+    symbols.append(make_symbol(
+        DMFXPy, symbol_name_id=string_id('symbol_binding_flip'),
+        input_section_id=1, input_file_id=1,
+        symbol_size=2, is_object_type=True, symbol_binding=1 if new else 0))
     data.outputSections = outputs
     data.inputSections = inputs
     data.resolvedSymbols = symbols

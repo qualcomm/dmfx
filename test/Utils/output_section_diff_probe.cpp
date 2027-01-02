@@ -123,6 +123,21 @@ TEST(OutputSectionDiff, SortsExactSizesAndKeepsSymbolDrilldownsAssociated) {
   std::map<uint64_t, const Entry *> entries;
   for (const auto &entry : data.getSectionEntries())
     entries.emplace(entry.index, &entry);
+  // The fixture's symbol_binding_flip symbol differs only by binding
+  // (Global -> Weak) and must be reported as Modified in .text.
+  {
+    bool foundBindingFlip = false;
+    for (const auto &entry : data.getSectionEntries()) {
+      if (entry.section_name != ".text")
+        continue;
+      for (const auto &symbol : data.getSymbolsForSection(entry.index)) {
+        if (symbol.symbol_name == "symbol_binding_flip" &&
+            symbol.kind == DMFX::MapData::SymbolDiffKind::Modified)
+          foundBindingFlip = true;
+      }
+    }
+    EXPECT_TRUE(foundBindingFlip);
+  }
   checkSorting(sections, 1, Qt::DescendingOrder, entries);
   ASSERT_NE(nullptr, entryForRow(sections, 0, entries));
   checkSymbols(symbols, data.getSymbolsForSection(
