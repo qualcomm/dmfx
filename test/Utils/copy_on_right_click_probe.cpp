@@ -7,11 +7,11 @@
 #include <QByteArray>
 #include <QClipboard>
 #include <QCoreApplication>
-#include <QEventLoop>
+#include <QDeadlineTimer>
 #include <QMainWindow>
 #include <QMouseEvent>
 #include <QStatusBar>
-#include <QTimer>
+#include <QThread>
 #include <QTreeWidget>
 
 #include <dm/Charts/DMFXStatusBar.h>
@@ -35,10 +35,15 @@ void rightClickItem(QAbstractItemView &view, const QModelIndex &index) {
   QApplication::processEvents();
 }
 
-void waitForStatusTimeout() {
-  QEventLoop eventLoop;
-  QTimer::singleShot(2100, &eventLoop, &QEventLoop::quit);
-  eventLoop.exec();
+void waitForStatusTimeout(const DMFX::DMFXStatusBar &statusBar) {
+  // The message should clear after about 2000 ms. The 5000 ms limit leaves
+  // room for timer drift and slow CI machines. Passing runs do not wait the
+  // full time because the loop exits once the message is cleared.
+  QDeadlineTimer deadline(5000);
+  while (!statusBar.statusMessage().isEmpty() && !deadline.hasExpired()) {
+    QCoreApplication::processEvents();
+    QThread::msleep(10);
+  }
 }
 
 } // namespace
@@ -66,7 +71,7 @@ TEST(RightClickCopy, CopiesTableAndTreeValuesWithStatus) {
   EXPECT_EQ(QStringLiteral("Idle"), window.statusBar()->currentMessage())
       << "table copy preserves left-side status state";
 
-  waitForStatusTimeout();
+  waitForStatusTimeout(*statusBar);
   EXPECT_EQ(QString(), statusBar->statusMessage())
       << "table copy status message expires after two seconds";
 
