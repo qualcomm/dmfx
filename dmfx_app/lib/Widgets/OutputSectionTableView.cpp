@@ -596,9 +596,11 @@ bool OutputSectionTableView::prepareView(DMFXContext &DContext) {
     addSizeItem(counter, 2, paddingSize, paddingSize, section_elf_id,
                 outputSectionTableDataIDs[index]);
 
-    // ELF Type
+    // ELF Type (strip the "SHT_" prefix when present; metadata type names
+    // from a binary map are not guaranteed to carry it or be >= 4 chars).
     std::string type = tableData->getELFTypeString(i->output_section_type);
-    type = type.substr(4, type.size());
+    if (type.rfind("SHT_", 0) == 0)
+      type = type.substr(4);
     addItem(counter, 3, type, section_elf_id, outputSectionTableDataIDs[index]);
 
     // offset

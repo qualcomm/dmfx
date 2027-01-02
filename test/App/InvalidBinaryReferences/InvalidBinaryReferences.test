@@ -1,0 +1,21 @@
+#---InvalidBinaryReferences.test- Invalid binary map references -------------#
+#BEGIN_COMMENT
+# Verifies validateBinaryMapFile rejects binary maps whose rule, symbol, or
+# input-section references are out of range, while accepting the same map
+# with all references in range. The bad-* fixtures differ from the valid
+# control in exactly one reference field each.
+#END_COMMENT
+#START_TEST
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/create_invalid_references_fixture.py valid %t.valid.map.bin
+RUN: %dmfx_query --map-file %t.valid.map.bin --summary-only > %t.valid.out
+RUN: %python %testutils/check_contains.py %t.valid.out "output_section_count        : 2"
+
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/create_invalid_references_fixture.py bad-rule-section %t.bad-rule.map.bin
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.bad-rule.out --stderr %t.bad-rule.err --result %t.bad-rule.rc -- %dmfx_query --map-file %t.bad-rule.map.bin
+
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/create_invalid_references_fixture.py bad-symbol-section %t.bad-symbol.map.bin
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.bad-symbol.out --stderr %t.bad-symbol.err --result %t.bad-symbol.rc -- %dmfx_query --map-file %t.bad-symbol.map.bin
+
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/create_invalid_references_fixture.py bad-input-name %t.bad-input.map.bin
+RUN: %python %testutils/run_command_expect_failure.py --stdout %t.bad-input.out --stderr %t.bad-input.err --result %t.bad-input.rc -- %dmfx_query --map-file %t.bad-input.map.bin
+#END_TEST

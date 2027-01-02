@@ -165,6 +165,8 @@ bool validateBinaryMapFile(const DMFX::MapData::MapFile &mapFile) {
   const size_t commonSymbolCount = mapFile.commonSymbols.size();
   const size_t trampolineCount = mapFile.trampolines.size();
   const size_t linkerScriptFileCount = mapFile.linkerScriptFiles.size();
+  const size_t ruleCount = mapFile.rules.size();
+  const size_t memoryRegionCount = mapFile.memoryRegions.size();
 
   if (stringCount == 0 &&
       (outputSectionCount != 0 || segmentCount != 0 || paddingCount != 0 ||
@@ -195,19 +197,41 @@ bool validateBinaryMapFile(const DMFX::MapData::MapFile &mapFile) {
   auto isResolvedSymbolIDValid = [resolvedSymbolCount](uint64_t id) {
     return id < resolvedSymbolCount;
   };
+  auto isRuleIDValid = [ruleCount](uint64_t id) { return id < ruleCount; };
+  auto isMemoryRegionIDValid = [memoryRegionCount](uint64_t id) {
+    return id == 0 || id < memoryRegionCount;
+  };
 
-  for (size_t index = 1; index < mapFile.memoryRegions.size(); ++index) {
-    const auto &region = mapFile.memoryRegions[index];
+  if (mapFile.header.entry_symbol_id != 0 &&
+      !isResolvedSymbolIDValid(mapFile.header.entry_symbol_id))
+    return false;
+
+  for (const auto &region : mapFile.memoryRegions) {
     if (!isStringIDValid(region.memory_region_name_id) ||
         !isStringIDValid(region.attributes_id))
       return false;
   }
 
+  for (size_t index = 0; index < mapFile.rules.size(); ++index) {
+    const auto &rule = mapFile.rules[index];
+    if (rule.rule_id != index ||
+        (rule.output_section_id != 0 &&
+         !isOutputSectionIDValid(rule.output_section_id)) ||
+        !isStringIDValid(rule.rule_string_id))
+      return false;
+  }
+
   for (const auto &section : mapFile.outputSections) {
-    if (!isStringIDValid(section.output_section_name_id))
+    if (!isStringIDValid(section.output_section_name_id) ||
+        !isMemoryRegionIDValid(section.memory_region_vma_id) ||
+        !isMemoryRegionIDValid(section.memory_region_lma_id))
       return false;
     for (const auto segmentID : section.segment_id) {
       if (!isSegmentIDValid(segmentID))
+        return false;
+    }
+    for (const auto ruleID : section.rule_id) {
+      if (!isRuleIDValid(ruleID))
         return false;
     }
   }
@@ -238,6 +262,12 @@ bool validateBinaryMapFile(const DMFX::MapData::MapFile &mapFile) {
       return false;
     if (!isOutputSectionIDValid(inputSection.output_section_id))
       return false;
+    // input_section_id is a string-table ID (uint64 in the schema).
+    if (!isStringIDValid(inputSection.input_section_id))
+      return false;
+    if (inputSection.linker_script_rule_id != 0 &&
+        !isRuleIDValid(inputSection.linker_script_rule_id))
+      return false;
   }
 
   for (const auto &fragment : mapFile.fragments) {
@@ -249,6 +279,9 @@ bool validateBinaryMapFile(const DMFX::MapData::MapFile &mapFile) {
     if (!isStringIDValid(symbol.symbol_name_id))
       return false;
     if (!isInputFileIDValid(symbol.input_file_id))
+      return false;
+    if (symbol.input_section_id != 0 &&
+        !isInputSectionIDValid(symbol.input_section_id))
       return false;
   }
 
