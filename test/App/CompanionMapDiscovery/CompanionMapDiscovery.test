@@ -10,7 +10,7 @@
 # Neither file is passed explicitly; discovery must do it.
 #END_COMMENT
 #START_TEST
-RUN: %python %testutils/make_elf_reader_fixture.py %t.elf
+RUN: %python %testutils/make_elf_segment_mapping_fixture.py %t.elf
 RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/make_segment_mapping_map_fixture.py %t.map.bin
 RUN: %dmfx_query --elf %t.elf > %t.elf.out
 RUN: %python %testutils/check_contains.py %t.elf.out "segment-mapping-test"

@@ -4,7 +4,9 @@
 # Segment<->OutputSection cross-reference. Default links on older toolchains
 # may omit segment records entirely, so they cannot exercise this fallback.
 # Verifies that:
-#  - Without a companion ELF file, clicking a segment with no recorded
+#  - Without a companion ELF file (the fixture ELF deliberately uses a
+#    non-companion stem, %t.other.elf, so discovery cannot find it),
+#    clicking a segment with no recorded
 #    output-section mapping shows "Section Mapping Not Available" on the
 #    Segments window status bar, and never navigates to/opens the Output
 #    Sections window (so the status message stays visible instead of being
@@ -15,11 +17,11 @@
 #    and clears the status message.
 #END_COMMENT
 #START_TEST
-RUN: %python %testutils/make_elf_segment_mapping_fixture.py %t.elf
+RUN: %python %testutils/make_elf_segment_mapping_fixture.py %t.other.elf
 RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/make_segment_mapping_map_fixture.py %t.map.bin --without-mapping
 RUN: QT_QPA_PLATFORM=offscreen %objroot/test/segment-mapping-fallback-probe %t.map.bin > %t.noelf.out
 RUN: %filecheck %s --check-prefix=NOELF --input-file=%t.noelf.out
-RUN: QT_QPA_PLATFORM=offscreen %objroot/test/segment-mapping-fallback-probe %t.map.bin %t.elf > %t.withelf.out
+RUN: QT_QPA_PLATFORM=offscreen %objroot/test/segment-mapping-fallback-probe %t.map.bin %t.other.elf > %t.withelf.out
 RUN: %filecheck %s --check-prefix=WITHELF --input-file=%t.withelf.out
 
 NOELF: Output Sections window opened: no
