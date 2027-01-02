@@ -348,6 +348,16 @@ jobs:
             Tee-Object -FilePath "$env:LOG_DIR/tests.log"
           if ($LASTEXITCODE -ne 0) { throw "DMFX tests failed: $LASTEXITCODE" }
 
+      - name: Assert no unexpected Unsupported lit tests
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          & $env:PYTHON_EXECUTABLE "$env:GITHUB_WORKSPACE/test/Utils/check_lit_results.py" `
+            "$env:BUILD_DIR/test/lit-results.json" `
+            "$env:GITHUB_WORKSPACE/test/lit-unsupported-allowlist.txt"
+          if ($LASTEXITCODE -ne 0) { throw "Unexpected Unsupported lit tests: $LASTEXITCODE" }
+
       - name: Run coverage summary
         run: |
           $PSNativeCommandUseErrorActionPreference = $true

@@ -1,0 +1,20 @@
+# Tests allowed to report Unsupported in CI, one substring per line.
+# Prefix win:/linux: restricts an entry to that platform family.
+# Anything Unsupported outside this list fails CI (check_lit_results.py) —
+# add entries here only with a reason, never to silence a regression.
+
+# No browser is installed/probed in CI, so the real-browser dashboard
+# interaction test cannot run there yet.
+HTMLDashboardBrowser
+
+# Tests carrying `#UNSUPPORTED: windows` in the .test file itself.
+win:ApplicationShutdown
+win:CaptureScratchPad
+win:HTMLDashboardEdges
+win:HTMLDashboardSymlinks
+win:MapTableViewColumns
+win:RelocatableInputs
+win:RelocatableOutputSections
+win:TextMapLoadRecords
+win:ToolDiagnostics
+win:DMFXPyELF

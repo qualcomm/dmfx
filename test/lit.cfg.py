@@ -388,6 +388,14 @@ if clang and link:
 
     if _supports_toolchain(link, selected_toolchain_lib):
         config.available_features.add("toolchain")
+    elif toolchain_path and os.environ.get("GITHUB_ACTIONS"):
+        # CI always configures a real ELD toolchain; a failed probe there
+        # means misconfiguration, not a reason to silently skip every
+        # toolchain test. Local/stub-toolchain runs keep the soft skip.
+        lit_config.fatal(
+            "TOOLCHAIN_PATH is configured but the ld.eld probe failed; "
+            "refusing to silently skip toolchain tests in CI"
+        )
     else:
         config.available_features.add("no_toolchain")
 else:

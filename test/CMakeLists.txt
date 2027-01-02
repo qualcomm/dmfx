@@ -489,7 +489,7 @@ set(DMFX_TEST_DEPENDENCIES DMFXPlugin DMFXPy dmfx dmfx-query text2binarymap
 set(PYTHON "${Python3_EXECUTABLE}")
 
 set(LIT_COMMAND
-    "${PYTHON};${CMAKE_CURRENT_BINARY_DIR}/dmfx-lit.py;${CMAKE_CURRENT_BINARY_DIR};-v;-j8;--output;${CMAKE_CURRENT_BINARY_DIR}/lit-results.json")
+    "${PYTHON};${CMAKE_CURRENT_BINARY_DIR}/dmfx-lit.py;${CMAKE_CURRENT_BINARY_DIR};-v;-j8;--timeout;300;--output;${CMAKE_CURRENT_BINARY_DIR}/lit-results.json")
 
 add_custom_target(
   check-dmfx

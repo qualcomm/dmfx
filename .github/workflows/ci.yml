@@ -492,6 +492,15 @@ jobs:
             exit "${test_status[1]}"
           fi
 
+      - name: Assert no unexpected Unsupported lit tests
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          "$PYTHON_EXECUTABLE" "$GITHUB_WORKSPACE/test/Utils/check_lit_results.py" \
+            "$BUILD_DIR/test/lit-results.json" \
+            "$GITHUB_WORKSPACE/test/lit-unsupported-allowlist.txt"
+
       - name: Run coverage summary
         continue-on-error: true
         run: |
