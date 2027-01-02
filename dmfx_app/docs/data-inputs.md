@@ -20,7 +20,10 @@ usage, generated file naming, and verification examples.
 When a map file path is supplied, the loader first tries that exact path. If the
 path does not end in `.bin`, it also tries the same path with `.bin` appended.
 When an ELF path is supplied without an explicit map file, the loader also looks
-for a sibling `.bin` file by replacing the `.elf` suffix with `.bin`.
+for the sibling binary map DMFXPlugin writes for that link: the `.elf` suffix
+replaced with `.map.bin` (then `.bin`). Conversely, a `.map.bin` path supplied
+without an explicit ELF enriches missing output-section fields from the sibling
+`.elf` file with the `.map.bin` suffix replaced by `.elf`.
 
 Bitsery deserialization applies bounded string reads and bounded container reads
 through `MapData::MaxSizes` so malformed input cannot request unbounded string

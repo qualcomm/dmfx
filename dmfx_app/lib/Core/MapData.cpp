@@ -311,6 +311,8 @@ std::vector<std::string> buildBinaryCandidates(const std::string &filename) {
 
   if (hasSuffix(filename, ".elf")) {
     const auto baseName = stripSuffix(filename, ".elf");
+    // DMFXPlugin writes <output>.map.bin for a <output>.elf link.
+    addCandidatePath(candidates, baseName + ".map.bin");
     addCandidatePath(candidates, baseName + ".bin");
   } else if (!hasSuffix(filename, ".bin")) {
     addCandidatePath(candidates, filename + ".bin");
@@ -322,10 +324,14 @@ std::vector<std::string> buildBinaryCandidates(const std::string &filename) {
 std::vector<std::string>
 buildCompanionBinaryCandidates(const std::string &filename) {
   std::vector<std::string> candidates;
-  if (hasSuffix(filename, ".elf"))
-    addCandidatePath(candidates, stripSuffix(filename, ".elf") + ".bin");
-  else
+  if (hasSuffix(filename, ".elf")) {
+    const auto baseName = stripSuffix(filename, ".elf");
+    // DMFXPlugin writes <output>.map.bin for a <output>.elf link.
+    addCandidatePath(candidates, baseName + ".map.bin");
+    addCandidatePath(candidates, baseName + ".bin");
+  } else {
     addCandidatePath(candidates, filename + ".bin");
+  }
   return candidates;
 }
 
@@ -333,7 +339,11 @@ std::vector<std::string> buildELFCandidates(const std::string &filename) {
   std::vector<std::string> candidates;
   addCandidatePath(candidates, filename);
 
-  if (hasSuffix(filename, ".bin")) {
+  if (hasSuffix(filename, ".map.bin")) {
+    // DMFXPlugin writes <output>.map.bin for a <output>.elf link.
+    addCandidatePath(candidates, stripSuffix(filename, ".map.bin") + ".elf");
+    addCandidatePath(candidates, stripSuffix(filename, ".bin"));
+  } else if (hasSuffix(filename, ".bin")) {
     const auto baseName = stripSuffix(filename, ".bin");
     addCandidatePath(candidates, baseName);
     addCandidatePath(candidates, baseName + ".elf");

@@ -1,0 +1,19 @@
+#---CompanionMapDiscovery.test- Companion .map.bin/.elf discovery ------------#
+#BEGIN_COMMENT
+# Verifies MapData discovers the canonical companion files written by the
+# tools:
+#  - `--elf <stem>.elf` finds the DMFXPlugin companion `<stem>.map.bin`
+#    (its header version_info "segment-mapping-test" only exists in the map).
+#  - `--map-file <stem>.map.bin` finds the sibling `<stem>.elf` for ELF
+#    enrichment (the segment-mapping cross-check warning only appears when
+#    the ELF program headers were loaded).
+# Neither file is passed explicitly; discovery must do it.
+#END_COMMENT
+#START_TEST
+RUN: %python %testutils/make_elf_segment_mapping_fixture.py %t.elf
+RUN: PYTHONPATH=%dmfx_plugin_dir %python %testutils/make_segment_mapping_map_fixture.py %t.map.bin
+RUN: %dmfx_query --elf %t.elf > %t.elf.out
+RUN: %python %testutils/check_contains.py %t.elf.out "segment-mapping-test"
+RUN: %dmfx_query --map-file %t.map.bin > %t.map.out 2> %t.map.err
+RUN: %python %testutils/check_contains.py %t.map.err "segment mapping mismatch"
+#END_TEST
