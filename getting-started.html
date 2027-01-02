@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Getting Started &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Building and Testing" href="testing.html" />
+    <link rel="prev" title="DMFX Documentation" href="index.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Getting Started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#what-you-get">What You Get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#prerequisites">Prerequisites</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#configure-and-build">1. Configure and Build</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#prepare-plugin-configuration">2. Prepare Plugin Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#generate-a-binary-map-map-bin-file">3. Generate a binary map <code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> File</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#open-in-gui">4. Open in GUI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#validate-with-cli">5. Validate with CLI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#validate-with-python">6. Validate with Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#typical-workflows">Typical Workflows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#next-pages">Next Pages</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="index.html" title="previous chapter">DMFX Documentation</a></li>
+      <li>Next: <a href="testing.html" title="next chapter">Building and Testing</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="getting-started">
+<h1>Getting Started<a class="headerlink" href="#getting-started" title="Link to this heading">¶</a></h1>
+<p>This page gives a practical first run for DMFX: build, generate data,
+inspect results.</p>
+<p>The build and analysis shell examples below use a Linux/POSIX environment;
+the Windows deployment example uses PowerShell. Replace the absolute placeholder
+paths with your local installations.</p>
+<section id="what-you-get">
+<h2>What You Get<a class="headerlink" href="#what-you-get" title="Link to this heading">¶</a></h2>
+<p>After this workflow you will have:</p>
+<ul class="simple">
+<li><p>a generated DMFX binary map (<code class="docutils literal notranslate"><span class="pre">.map.bin</span></code>);</p></li>
+<li><p>an ELF (<code class="docutils literal notranslate"><span class="pre">.elf</span></code> or equivalent);</p></li>
+<li><p>a GUI session (<code class="docutils literal notranslate"><span class="pre">dmfx</span></code>) with loaded data;</p></li>
+<li><p>an optional offline HTML dashboard (<code class="docutils literal notranslate"><span class="pre">dmfx</span> <span class="pre">--dashboard</span></code>);</p></li>
+<li><p>a CLI report (<code class="docutils literal notranslate"><span class="pre">dmfx-query</span></code>);</p></li>
+<li><p>a Python read path (<code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code>).</p></li>
+</ul>
+</section>
+<section id="prerequisites">
+<h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>CMake 3.25 or newer, Ninja, and a host Clang compiler with C++17 support
+and matching C++ standard library development files (the Unix build uses
+Clang-specific compiler flags)</p></li>
+<li><p>LLVM development headers/libraries, CMake package files providing
+<code class="docutils literal notranslate"><span class="pre">LLVMObject</span></code>, and <code class="docutils literal notranslate"><span class="pre">FileCheck</span></code>. Using the Clang compiler from that LLVM
+installation gives CMake a hint for locating its package files.</p></li>
+<li><p>Qt 6 <code class="docutils literal notranslate"><span class="pre">Core</span></code>, <code class="docutils literal notranslate"><span class="pre">Widgets</span></code>, <code class="docutils literal notranslate"><span class="pre">Charts</span></code>, and <code class="docutils literal notranslate"><span class="pre">Core5Compat</span></code> development packages
+(<code class="docutils literal notranslate"><span class="pre">qt6-base-dev</span></code>, <code class="docutils literal notranslate"><span class="pre">qt6-charts-dev</span></code>, and <code class="docutils literal notranslate"><span class="pre">qt6-5compat-dev</span></code> on Debian/Ubuntu)</p></li>
+<li><p>Bitsery headers at <code class="docutils literal notranslate"><span class="pre">/opt/bitsery/include</span></code> on Linux (the top-level CMake
+project currently sets this include path directly)</p></li>
+<li><p>A compatible ELD toolchain root containing <code class="docutils literal notranslate"><span class="pre">include/ELD/PluginAPI</span></code> and
+<code class="docutils literal notranslate"><span class="pre">lib</span></code>, plus the tools to generate a binary map:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">hexagon-clang</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ld.eld</span></code></p></li>
+</ul>
+</li>
+<li><p>Python 3.11 or newer, matching development headers/libraries, and a compatible
+pybind11 installation with CMake package files (<code class="docutils literal notranslate"><span class="pre">pybind11Config.cmake</span></code>) for
+<code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code>: 3.0.3 or newer, or a compatible 2.x release.
+Versions 3.0.0 through 3.0.2 leak Python binding objects and are
+rejected. Pass <code class="docutils literal notranslate"><span class="pre">-Dpybind11_DIR=&lt;package&gt;/share/cmake/pybind11</span></code> to select a
+package explicitly instead of discovering <code class="docutils literal notranslate"><span class="pre">pybind11-config</span></code> on <code class="docutils literal notranslate"><span class="pre">PATH</span></code>.</p></li>
+<li><p>GoogleTest for the C++ test binaries: an installed CMake package or source
+tree, or HTTPS access to GitHub for CMake’s pinned 1.17.0 download. See
+<a class="reference internal" href="testing.html"><span class="std std-doc">Building and Testing</span></a> for online and offline setup.</p></li>
+</ul>
+<p>Optional tooling:</p>
+<ul class="simple">
+<li><p>LLVM <code class="docutils literal notranslate"><span class="pre">lit</span></code> for the <code class="docutils literal notranslate"><span class="pre">check-dmfx</span></code> test target.</p></li>
+<li><p>Chrome or Chromium for the dashboard browser tests; those checks are marked
+unsupported when neither browser is available.</p></li>
+<li><p>Sphinx and MyST Parser for documentation builds; install
+<code class="docutils literal notranslate"><span class="pre">dmfx_app/docs/requirements.txt</span></code>.</p></li>
+</ul>
+<p>Use a host compiler, not <code class="docutils literal notranslate"><span class="pre">hexagon-clang</span></code>, to build DMFX. The host LLVM
+installation and the ELD toolchain can be separate. The ELD plugin API headers
+must support the features used by this DMFX checkout and match the ELD runtime
+libraries; an older installed toolchain may not be compatible. The linker plugin
+must use a C++ standard library compatible with the ELD runtime; see
+<a class="reference internal" href="dmfx-plugin.html"><span class="std std-doc">DMFX Plugin</span></a> for plugin-specific setup. For a non-system Qt
+installation, pass its installation prefix through <code class="docutils literal notranslate"><span class="pre">CMAKE_PREFIX_PATH</span></code>. A
+prebuilt Linux Qt SDK also needs the system OpenGL/EGL development packages
+(<code class="docutils literal notranslate"><span class="pre">libgl1-mesa-dev</span></code> and <code class="docutils literal notranslate"><span class="pre">libegl1-mesa-dev</span></code> on Debian/Ubuntu).</p>
+</section>
+<section id="configure-and-build">
+<h2>1. Configure and Build<a class="headerlink" href="#configure-and-build" title="Link to this heading">¶</a></h2>
+<p>DMFX uses CMake and Ninja. The project builds the ELD plugin alongside the
+application tools, Python extension, and C++ test binaries, so configuration
+requires the matching ELD toolchain path.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S /path/to/DMFX -B /path/to/build -G Ninja \</span>
+<span class="go">  -DCMAKE_BUILD_TYPE=Release \</span>
+<span class="go">  -DCMAKE_C_COMPILER=/path/to/host-llvm/bin/clang \</span>
+<span class="go">  -DCMAKE_CXX_COMPILER=/path/to/host-llvm/bin/clang++ \</span>
+<span class="go">  -DLLVM_DIR=/path/to/host-llvm/lib/cmake/llvm \</span>
+<span class="go">  -DTOOLCHAIN_PATH=/path/to/eld-toolchain \</span>
+<span class="go">  -DCMAKE_PREFIX_PATH=/path/to/qt6</span>
+
+<span class="go">cmake --build /path/to/build</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">LLVM_DIR</span></code> is the directory containing <code class="docutils literal notranslate"><span class="pre">LLVMConfig.cmake</span></code>; it is not the LLVM
+installation root. Omit <code class="docutils literal notranslate"><span class="pre">CMAKE_PREFIX_PATH</span></code> when Qt is already discoverable in
+system locations. <code class="docutils literal notranslate"><span class="pre">FileCheck</span></code> must be available in the LLVM tools directory or
+on <code class="docutils literal notranslate"><span class="pre">PATH</span></code>. Configuration also sets up GoogleTest even when building only the
+application targets; use the offline options in <a class="reference internal" href="testing.html"><span class="std std-doc">Building and Testing</span></a>
+if GitHub is unavailable.</p>
+<p>CMake selects an available Python 3.11+ interpreter with matching development
+files. To choose one explicitly, add
+<code class="docutils literal notranslate"><span class="pre">-DPython3_EXECUTABLE=/path/to/python3.12</span></code> to the configure command. Run
+<code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> and <code class="docutils literal notranslate"><span class="pre">dmfx.py</span></code> with the same Python major/minor version used for the
+build; rebuild <code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> when changing versions. See <a class="reference internal" href="python-tools.html"><span class="std std-doc">Python Tools</span></a>
+for setup and import checks.</p>
+<p>The executables are built under <code class="docutils literal notranslate"><span class="pre">dmfx_app/tools</span></code>, and the linker plugin and
+Python extension under <code class="docutils literal notranslate"><span class="pre">dmfx_plugin</span></code>; they are not automatically added to your
+shell’s search paths. Set up the later examples with:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">export BUILD=/path/to/build</span>
+<span class="go">export TOOLCHAIN=/path/to/eld-toolchain</span>
+<span class="go">export PATH="${BUILD}/dmfx_app/tools:${TOOLCHAIN}/bin:${PATH}"</span>
+</pre></div>
+</div>
+<section id="run-tests-optional">
+<h3>Run Tests (Optional)<a class="headerlink" href="#run-tests-optional" title="Link to this heading">¶</a></h3>
+<p>Run the DMFX lit suite from the configured build directory:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake --build /path/to/build --target check-dmfx</span>
+</pre></div>
+</div>
+<p>The suite covers the GUI test hooks, HTML dashboard data and browser behavior,
+map conversion, ELF and archive readers, plugin map generation, the C++ and
+Python APIs, diagnostics, and integrity validation.</p>
+<p>Dashboard tests compare exported values against independently loaded GUI tables,
+including headers, tooltips, charts, trees, and rule drilldowns. Browser checks
+run when Chrome or Chromium is available; otherwise that lit test is marked
+unsupported. See <a class="reference internal" href="testing.html"><span class="std std-doc">Building and Testing</span></a> for test filtering,
+sanitizers, and coverage.</p>
+</section>
+<section id="build-the-documentation-optional">
+<h3>Build the Documentation (Optional)<a class="headerlink" href="#build-the-documentation-optional" title="Link to this heading">¶</a></h3>
+<p>The main configure command leaves documentation disabled. To include it,
+install <code class="docutils literal notranslate"><span class="pre">dmfx_app/docs/requirements.txt</span></code> in a Python environment, put that
+environment’s <code class="docutils literal notranslate"><span class="pre">sphinx-build</span></code> on <code class="docutils literal notranslate"><span class="pre">PATH</span></code>, and add
+<code class="docutils literal notranslate"><span class="pre">-DDMFX_APP_ENABLE_SPHINX_DOCS=ON</span></code> to the configure command. Then run:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake --build /path/to/build --target dmfx-docs</span>
+</pre></div>
+</div>
+<p>This writes HTML to <code class="docutils literal notranslate"><span class="pre">/path/to/build/dmfx_app/docs/html</span></code>.</p>
+<p>For a documentation-only build, no GoogleTest, Qt, LLVM, ELD, Bitsery, or compiled
+<code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> installation is needed. Install CMake 3.25+, Python 3.11+ with venv
+support, and Ninja, then use an isolated Python environment and the standalone
+documentation CMake project:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python3.11 -m venv /path/to/docs-venv</span>
+<span class="go">. /path/to/docs-venv/bin/activate</span>
+<span class="go">python -m pip install -r dmfx_app/docs/requirements.txt</span>
+<span class="go">cmake -S dmfx_app/docs -B /path/to/docs-build -G Ninja \</span>
+<span class="go">  '-DDMFX_DOCS_SPHINX_OPTIONS=-W;--keep-going'</span>
+<span class="go">cmake --build /path/to/docs-build --target dmfx-docs</span>
+</pre></div>
+</div>
+<p>Run these commands from the repository root. The HTML site is written to
+<code class="docutils literal notranslate"><span class="pre">/path/to/docs-build/html</span></code>. You can use <code class="docutils literal notranslate"><span class="pre">python3.12</span></code> or another Python 3.11+
+interpreter instead of <code class="docutils literal notranslate"><span class="pre">python3.11</span></code>. The <code class="docutils literal notranslate"><span class="pre">.github/workflows/docs.yml</span></code> workflow
+follows this standalone path on Ubuntu 24.04 with Python 3.12, uploads
+diagnostic logs, and force-pushes the HTML site to the <code class="docutils literal notranslate"><span class="pre">documentation</span></code> branch.</p>
+</section>
+</section>
+<section id="prepare-plugin-configuration">
+<h2>2. Prepare Plugin Configuration<a class="headerlink" href="#prepare-plugin-configuration" title="Link to this heading">¶</a></h2>
+<p>Create a plugin config YAML that loads <code class="docutils literal notranslate"><span class="pre">DMFXPlugin</span></code>:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">GlobalPlugins</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LinkerPlugin</span>
+<span class="w">    </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMFXPlugin</span>
+<span class="w">    </span><span class="nt">Library</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMFXPlugin</span>
+</pre></div>
+</div>
+<p>Save it as <code class="docutils literal notranslate"><span class="pre">/path/to/DMFX/test/Plugin/Inputs/dmfx.config</span></code> or your own
+path.</p>
+</section>
+<section id="generate-a-binary-map-map-bin-file">
+<h2>3. Generate a binary map <code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> File<a class="headerlink" href="#generate-a-binary-map-map-bin-file" title="Link to this heading">¶</a></h2>
+<p>Use a small C source file without external library dependencies for the first
+link. The repository includes <code class="docutils literal notranslate"><span class="pre">test/Plugin/Inputs/dmfx_input.c</span></code> for this purpose:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">export PLUGIN_DIR="${BUILD}/dmfx_plugin"</span>
+<span class="go">export DMFX_CONFIG=/path/to/DMFX/test/Plugin/Inputs/dmfx.config</span>
+
+<span class="go">env LD_LIBRARY_PATH="${TOOLCHAIN}/lib" \</span>
+<span class="go">  hexagon-clang -c /path/to/DMFX/test/Plugin/Inputs/dmfx_input.c -o app.o</span>
+<span class="go">env LD_LIBRARY_PATH="${TOOLCHAIN}/lib" \</span>
+<span class="go">  ld.eld -m hexagonelf app.o -L"${PLUGIN_DIR}" \</span>
+<span class="go">  --plugin-config "${DMFX_CONFIG}" \</span>
+<span class="go">  --dmfx -Map app.map.txt -o app.elf</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">-m</span> <span class="pre">hexagonelf</span></code> selects the linker emulation matching the Hexagon object;
+do not rely on the linker’s default target. The per-command <code class="docutils literal notranslate"><span class="pre">LD_LIBRARY_PATH</span></code>
+selects the toolchain’s bundled runtime libraries without changing the runtime
+used by the DMFX application or Python.</p>
+<p>Expected output files:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">app.elf</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">app.map.txt</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">app.map.bin</span></code></p></li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>The plugin writes output based on <code class="docutils literal notranslate"><span class="pre">-o</span></code> name. For <code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">app.elf</span></code>, the binary map is
+<code class="docutils literal notranslate"><span class="pre">app.map.bin</span></code>.</p>
+</div>
+</section>
+<section id="open-in-gui">
+<h2>4. Open in GUI<a class="headerlink" href="#open-in-gui" title="Link to this heading">¶</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --map-file app.map.bin</span>
+<span class="go">dmfx --map-file app.map.bin --elf app.elf</span>
+<span class="go">dmfx --elf app.elf</span>
+<span class="go">dmfx --text-map app.map.txt</span>
+</pre></div>
+</div>
+<p>Good first checks in the GUI:</p>
+<ul class="simple">
+<li><p>Summary view opens without errors.</p></li>
+<li><p>Output Sections table is populated.</p></li>
+<li><p>Symbols view opens from Output Sections row click.</p></li>
+</ul>
+<section id="launch-on-windows">
+<h3>Launch on Windows<a class="headerlink" href="#launch-on-windows" title="Link to this heading">¶</a></h3>
+<p>Before launching a Windows build, use <code class="docutils literal notranslate"><span class="pre">windeployqt</span></code> from the matching Qt 6
+installation to gather and deploy the executable’s Qt runtime dependencies:</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">windeployqt</span> <span class="s1">'C:\path\to\dmfx.exe'</span>
+</pre></div>
+</div>
+</section>
+<section id="export-a-dashboard-without-opening-the-gui">
+<h3>Export a Dashboard Without Opening the GUI<a class="headerlink" href="#export-a-dashboard-without-opening-the-gui" title="Link to this heading">¶</a></h3>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --dashboard --map-file app.map.bin --elf app.elf</span>
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">dmfx_app.map.bin_dashboard/index.html</span></code> in a browser. The output directory
+is created in the current working directory, and the command exits after
+exporting all built-in dashboard pages. Keep the HTML pages, CSS, and JavaScript
+together when sharing the directory. No display server or web server is needed.</p>
+<p>See <a class="reference internal" href="dashboard.html"><span class="std std-doc">Offline HTML Dashboard</span></a> for other input formats, browser
+interactions, output naming, and troubleshooting.</p>
+</section>
+</section>
+<section id="validate-with-cli">
+<h2>5. Validate with CLI<a class="headerlink" href="#validate-with-cli" title="Link to this heading">¶</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --map-file app.map.bin --elf app.elf --summary-only</span>
+</pre></div>
+</div>
+<p>This should print section headings and record counts for map + ELF data.</p>
+</section>
+<section id="validate-with-python">
+<h2>6. Validate with Python<a class="headerlink" href="#validate-with-python" title="Link to this heading">¶</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">export PYTHONPATH="${BUILD}/dmfx_plugin${PYTHONPATH:+:${PYTHONPATH}}"</span>
+<span class="go">/path/to/python-used-for-build - &lt;&lt;'PY'</span>
+<span class="go">import DMFXPy</span>
+
+<span class="go">m = DMFXPy.load_full_map_file("app.map.bin")</span>
+<span class="go">print("target:", m.header.target_triple)</span>
+<span class="go">print("output sections:", len(m.outputSections) - 1)</span>
+<span class="go">PY</span>
+</pre></div>
+</div>
+<p>For plugin-generated maps, <code class="docutils literal notranslate"><span class="pre">outputSections[0]</span></code> is a sentinel record, not an
+output section, so the count excludes it.</p>
+</section>
+<section id="typical-workflows">
+<h2>Typical Workflows<a class="headerlink" href="#typical-workflows" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Developer local analysis:</p>
+<ul>
+<li><p>generate map + ELF from your current build</p></li>
+<li><p>open <code class="docutils literal notranslate"><span class="pre">dmfx</span></code> and inspect Summary, Output Sections, and Symbols</p></li>
+</ul>
+</li>
+<li><p>CI size regression check:</p>
+<ul>
+<li><p>run <code class="docutils literal notranslate"><span class="pre">dmfx-query</span> <span class="pre">--summary-only</span></code></p></li>
+<li><p>diff output between builds</p></li>
+</ul>
+</li>
+<li><p>Shareable build report:</p>
+<ul>
+<li><p>run <code class="docutils literal notranslate"><span class="pre">dmfx</span> <span class="pre">--dashboard</span> <span class="pre">--map-file</span> <span class="pre">app.map.bin</span></code></p></li>
+<li><p>retain the generated dashboard directory as a report artifact</p></li>
+</ul>
+</li>
+<li><p>Custom dashboards/scripts:</p>
+<ul>
+<li><p>load records through <code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code></p></li>
+<li><p>export CSV/JSON from your own scripts</p></li>
+</ul>
+</li>
+</ul>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">plugin-config</span> <span class="pre">...</span> <span class="pre">not</span> <span class="pre">found</span></code>:
+verify YAML path and permissions.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">does</span> <span class="pre">not</span> <span class="pre">export</span> <span class="pre">DMFX</span> <span class="pre">app</span> <span class="pre">factory</span></code>:
+this is for GUI app plugins, not linker plugin YAML; check you are loading the
+correct plugin type for your command.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dmfx-query</span></code> exits with usage error:
+verify mutually-exclusive inputs (<code class="docutils literal notranslate"><span class="pre">--map-file</span></code>, <code class="docutils literal notranslate"><span class="pre">--text-map</span></code>, <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--archive</span></code>).</p></li>
+<li><p>no <code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> generated:
+ensure both <code class="docutils literal notranslate"><span class="pre">--dmfx</span></code> and <code class="docutils literal notranslate"><span class="pre">-Map</span></code> are present in linker invocation.</p></li>
+<li><p>CMake reports that Clang cannot compile a test program or cannot find
+<code class="docutils literal notranslate"><span class="pre">-lstdc++</span></code>:
+install the host C++ standard library development files and ensure Clang
+selects the matching GCC installation. If necessary, pass
+<code class="docutils literal notranslate"><span class="pre">-DCMAKE_CXX_FLAGS=--gcc-install-dir=/path/to/gcc-installation</span></code> when configuring.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">DMFXPlugin</span></code> compilation reports missing ELD API members such as
+<code class="docutils literal notranslate"><span class="pre">getMemoryRegions</span></code>, <code class="docutils literal notranslate"><span class="pre">getVMAMemoryRegion</span></code>, or <code class="docutils literal notranslate"><span class="pre">getLMAMemoryRegion</span></code>:
+select an ELD toolchain that supports this DMFX revision with <code class="docutils literal notranslate"><span class="pre">TOOLCHAIN_PATH</span></code>,
+and rebuild against its matching headers and runtime libraries.</p></li>
+</ul>
+</section>
+<section id="next-pages">
+<h2>Next Pages<a class="headerlink" href="#next-pages" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="testing.html"><span class="std std-doc">Building and Testing</span></a></p></li>
+<li><p><a class="reference internal" href="views-and-features.html"><span class="std std-doc">Views and Features</span></a></p></li>
+<li><p><a class="reference internal" href="dashboard.html"><span class="std std-doc">Offline HTML Dashboard</span></a></p></li>
+<li><p><a class="reference internal" href="dmfx-plugin.html"><span class="std std-doc">DMFX Plugin</span></a></p></li>
+<li><p><a class="reference internal" href="dmfx-query.html"><span class="std std-doc">dmfx-query</span></a></p></li>
+<li><p><a class="reference internal" href="python-tools.html"><span class="std std-doc">Python Tools</span></a></p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>dmfx-query &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="DMFXPy and dmfx.py" href="python-tools.html" />
+    <link rel="prev" title="text2binarymap" href="text2binarymap.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">dmfx-query</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#quick-start">Quick Start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#options">Options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#validation-rules">Validation Rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#input-resolution-behavior">Input Resolution Behavior</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#report-structure">Report Structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#practical-commands">Practical Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ci-pattern">CI Pattern</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-output-summary-mode">Example Output (Summary Mode)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="text2binarymap.html" title="previous chapter">text2binarymap</a></li>
+      <li>Next: <a href="python-tools.html" title="next chapter">DMFXPy and dmfx.py</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="dmfx-query">
+<h1>dmfx-query<a class="headerlink" href="#dmfx-query" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">dmfx-query</span></code> is a deterministic CLI inspector for DMFX map/ELF inputs.
+It uses the same <code class="docutils literal notranslate"><span class="pre">MapData</span></code> read path as the GUI, making it suitable for CI,
+debugging, and reproducible reports.</p>
+<section id="quick-start">
+<h2>Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --map-file build/app.map.bin --summary-only</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">--summary-only</span></code> for stable counts and section presence checks in
+automation.</p>
+</section>
+<section id="synopsis">
+<h2>Synopsis<a class="headerlink" href="#synopsis" title="Link to this heading">¶</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query [--map-file &lt;path&gt;] [--text-map &lt;path&gt;] [--gnu-map &lt;path&gt;] [--archive &lt;path&gt;] [--elf &lt;path&gt;] [-o &lt;path&gt;] [--summary-only]</span>
+</pre></div>
+</div>
+</section>
+<section id="options">
+<h2>Options<a class="headerlink" href="#options" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--map-file</span> <span class="pre">&lt;path&gt;</span></code>: inspect a Bitsery map file.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--text-map</span> <span class="pre">&lt;path&gt;</span></code>: convert an ELD text map, then inspect generated <code class="docutils literal notranslate"><span class="pre">.bin</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--gnu-map</span> <span class="pre">&lt;path&gt;</span></code>: convert a GNU ld.bfd map, then inspect generated <code class="docutils literal notranslate"><span class="pre">.bin</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--archive</span> <span class="pre">&lt;path&gt;</span></code>: inspect a static archive (<code class="docutils literal notranslate"><span class="pre">.a</span></code>) by synthesizing map-like records.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--elf</span> <span class="pre">&lt;path&gt;</span></code>: enrich report with ELF sections/symbols/program headers.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">&lt;path&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">--output</span> <span class="pre">&lt;path&gt;</span></code>: write report to file.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--summary-only</span></code>: print counts/headings without per-entry dumps.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-h</span></code>, <code class="docutils literal notranslate"><span class="pre">--help</span></code>: show usage.</p></li>
+</ul>
+</section>
+<section id="validation-rules">
+<h2>Validation Rules<a class="headerlink" href="#validation-rules" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>at least one input is required;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--map-file</span></code>, <code class="docutils literal notranslate"><span class="pre">--text-map</span></code>, <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code>, and <code class="docutils literal notranslate"><span class="pre">--archive</span></code> are mutually exclusive;</p></li>
+<li><p>unknown flags fail with usage error;</p></li>
+<li><p>missing flag values fail with usage error.</p></li>
+</ul>
+<p>Exit codes:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">0</span></code>: success.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">1</span></code>: runtime failure (load/convert/output).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">2</span></code>: command-line usage error.</p></li>
+</ul>
+</section>
+<section id="input-resolution-behavior">
+<h2>Input Resolution Behavior<a class="headerlink" href="#input-resolution-behavior" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>with <code class="docutils literal notranslate"><span class="pre">--text-map</span></code> / <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code>, conversion runs first (same pipeline as <code class="docutils literal notranslate"><span class="pre">text2binarymap</span></code>);</p></li>
+<li><p>with <code class="docutils literal notranslate"><span class="pre">--archive</span></code>, archive members are converted to in-memory map schema records;</p></li>
+<li><p>with <code class="docutils literal notranslate"><span class="pre">--elf</span></code> only, loader still attempts sibling <code class="docutils literal notranslate"><span class="pre">.bin</span></code> discovery;</p></li>
+<li><p>with map + ELF together, report includes both map and ELF sections.</p></li>
+</ul>
+</section>
+<section id="report-structure">
+<h2>Report Structure<a class="headerlink" href="#report-structure" title="Link to this heading">¶</a></h2>
+<p>Report sections are emitted in deterministic order:</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Query</span> <span class="pre">Request</span></code></p></li>
+<li><p>map records (header, strings, sections, symbols, input records, etc.)</p></li>
+<li><p>ELF records (sections, symbols, program headers)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Query</span> <span class="pre">Complete</span></code></p></li>
+</ol>
+<p>In <code class="docutils literal notranslate"><span class="pre">--summary-only</span></code> mode, each section reports counts only.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Map</span> <span class="pre">Memory</span> <span class="pre">Regions</span></code> includes each region’s name, 64-bit origin and length,
+raw attribute string, and string-table IDs. Output-section records contain
+VMA and LMA IDs into the memory-region table; zero means no region. The
+plugin’s empty sentinel is included in the reported region count.</p>
+</section>
+<section id="practical-commands">
+<h2>Practical Commands<a class="headerlink" href="#practical-commands" title="Link to this heading">¶</a></h2>
+<p>Map-only full dump:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --map-file build/app.map.bin</span>
+</pre></div>
+</div>
+<p>Map + ELF summary:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --map-file build/app.map.bin --elf build/app.elf --summary-only</span>
+</pre></div>
+</div>
+<p>Convert-and-query ELD text map:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --text-map build/app.map</span>
+</pre></div>
+</div>
+<p>Convert-and-query GNU map:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --gnu-map build/app.gnu.map</span>
+<span class="gp"># </span>Creates<span class="w"> </span>build/app.gnu.map.bin
+</pre></div>
+</div>
+<p>Archive synthesis query:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --archive build/libapp.a</span>
+</pre></div>
+</div>
+<p>Write output to file:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --map-file build/app.map.bin -o app.dmfx.txt</span>
+</pre></div>
+</div>
+</section>
+<section id="ci-pattern">
+<h2>CI Pattern<a class="headerlink" href="#ci-pattern" title="Link to this heading">¶</a></h2>
+<p>Recommended CI contract:</p>
+<ol class="arabic simple">
+<li><p>run with <code class="docutils literal notranslate"><span class="pre">--summary-only</span></code>;</p></li>
+<li><p>save output artifact;</p></li>
+<li><p>compare counts/sections across baseline and candidate builds.</p></li>
+</ol>
+<p>This catches structural drift quickly without parsing the full verbose output.</p>
+</section>
+<section id="example-output-summary-mode">
+<h2>Example Output (Summary Mode)<a class="headerlink" href="#example-output-summary-mode" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>==================== Query Request ====================
+  map_file_option              : build/app.map.bin
+  elf_option                   : build/app.elf
+  output_option                : &lt;stdout&gt;
+  summary_only                 : true
+
+==================== Map Output Sections ====================
+  output_section_count         : 42
+
+==================== ELF Symbols ====================
+  elf_symbol_count             : 1280
+</pre></div>
+</div>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

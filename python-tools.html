@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>DMFXPy and dmfx.py &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="MapData C++ API" href="mapdata-cxx-api.html" />
+    <link rel="prev" title="dmfx-query" href="dmfx-query.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">DMFXPy and dmfx.py</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#dmfxpy-at-a-glance">DMFXPy at a Glance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#loaders">Loaders</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#python-support">Python Support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#environment-setup">Environment Setup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#common-recipes">Common Recipes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#dmfx-py-script">dmfx.py Script</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="dmfx-query.html" title="previous chapter">dmfx-query</a></li>
+      <li>Next: <a href="mapdata-cxx-api.html" title="next chapter">MapData C++ API</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="dmfxpy-and-dmfx-py">
+<h1>DMFXPy and dmfx.py<a class="headerlink" href="#dmfxpy-and-dmfx-py" title="Link to this heading">¶</a></h1>
+<p>DMFX provides two Python-facing interfaces:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code>: pybind11 extension module for direct record access.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dmfx.py</span></code>: Python report script built on top of <code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code>.</p></li>
+</ul>
+<p>Use <code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> for custom analysis, and <code class="docutils literal notranslate"><span class="pre">dmfx.py</span></code> for quick operator-facing
+reports.</p>
+<section id="dmfxpy-at-a-glance">
+<h2>DMFXPy at a Glance<a class="headerlink" href="#dmfxpy-at-a-glance" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> exports schema-backed classes for map and ELF data, including:</p>
+<ul class="simple">
+<li><p>map records: <code class="docutils literal notranslate"><span class="pre">MapHeader</span></code>, <code class="docutils literal notranslate"><span class="pre">MemoryRegion</span></code>, <code class="docutils literal notranslate"><span class="pre">OutputSection</span></code>, <code class="docutils literal notranslate"><span class="pre">Rule</span></code>, <code class="docutils literal notranslate"><span class="pre">Segment</span></code>,
+<code class="docutils literal notranslate"><span class="pre">InputSection</span></code>, <code class="docutils literal notranslate"><span class="pre">Fragment</span></code>, <code class="docutils literal notranslate"><span class="pre">Symbol</span></code>, <code class="docutils literal notranslate"><span class="pre">CommonSymbol</span></code>, <code class="docutils literal notranslate"><span class="pre">Trampoline</span></code>, <code class="docutils literal notranslate"><span class="pre">LinkerScriptFile</span></code>,
+<code class="docutils literal notranslate"><span class="pre">MapFile</span></code></p></li>
+<li><p>ELF records: <code class="docutils literal notranslate"><span class="pre">ELFOutputSectionInfo</span></code>, <code class="docutils literal notranslate"><span class="pre">ELFSymbolInfo</span></code>, <code class="docutils literal notranslate"><span class="pre">ELFProgramHeaderInfo</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ELFTypes</span></code></p></li>
+<li><p>enums: <code class="docutils literal notranslate"><span class="pre">SectionDescType</span></code>, <code class="docutils literal notranslate"><span class="pre">Constraint</span></code>, <code class="docutils literal notranslate"><span class="pre">RuleKind</span></code></p></li>
+</ul>
+<p>Many record classes include <code class="docutils literal notranslate"><span class="pre">to_bytes()</span></code> / <code class="docutils literal notranslate"><span class="pre">from_bytes(...)</span></code> helpers for
+round-trip tests.</p>
+</section>
+<section id="loaders">
+<h2>Loaders<a class="headerlink" href="#loaders" title="Link to this heading">¶</a></h2>
+<p>Map-file loaders (<code class="docutils literal notranslate"><span class="pre">path</span></code> is <code class="docutils literal notranslate"><span class="pre">.map.bin</span></code>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">load_full_map_file(path)</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">MapFile</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_map_file(path)</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">(header,</span> <span class="pre">outputSections)</span></code> compatibility tuple</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_map_header(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_map_strings(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_output_sections(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_memory_regions(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_rules(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_segments(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_output_section_paddings(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_input_table_records(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_input_sections(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_fragments(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_resolved_symbols(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_common_symbols(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_trampolines(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_linker_script_files(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_elf_types(path)</span></code></p></li>
+</ul>
+<p>ELF loaders (<code class="docutils literal notranslate"><span class="pre">path</span></code> is <code class="docutils literal notranslate"><span class="pre">.elf</span></code>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">load_elf_map_file(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_elf_output_sections(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_elf_symbols(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_elf_program_headers(path)</span></code></p></li>
+</ul>
+</section>
+<section id="python-support">
+<h2>Python Support<a class="headerlink" href="#python-support" title="Link to this heading">¶</a></h2>
+<p>Building <code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> requires Python 3.11 or newer, matching development headers
+and libraries, and a pybind11 version compatible with the selected Python.
+The build enforces a minimum of Python 3.11 without an upper-version limit.
+CMake discovers an available installation satisfying these requirements;
+Python 3.11 is not specifically required when a newer compatible installation
+is available.</p>
+<p>To select an interpreter explicitly, pass its path when configuring:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S /path/to/DMFX -B /path/to/build -G Ninja \</span>
+<span class="go">  -DTOOLCHAIN_PATH=/path/to/toolchain \</span>
+<span class="go">  -DPython3_EXECUTABLE=/path/to/python3.12</span>
+</pre></div>
+</div>
+<p>Python 3.12 is an example, not a required version. If using a virtual
+environment, select its Python executable and install the Python dependencies
+in that environment.</p>
+<p><code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> is a compiled extension tied to the Python major/minor version used
+to build it. A Python 3.11 build cannot be imported by Python 3.12, or vice
+versa. Reconfigure and rebuild when changing Python versions, and use the
+selected interpreter for both imports and <code class="docutils literal notranslate"><span class="pre">dmfx.py</span></code>.</p>
+</section>
+<section id="environment-setup">
+<h2>Environment Setup<a class="headerlink" href="#environment-setup" title="Link to this heading">¶</a></h2>
+<p>If Python cannot import <code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code>, set <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> to the directory
+containing <code class="docutils literal notranslate"><span class="pre">DMFXPy*.so</span></code>:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">export PYTHONPATH=/path/to/build/dmfx_plugin:${PYTHONPATH}</span>
+<span class="go">/path/to/python3.12 -c "import DMFXPy; print(DMFXPy.__file__)"</span>
+</pre></div>
+</div>
+<p>Replace <code class="docutils literal notranslate"><span class="pre">/path/to/python3.12</span></code> with the interpreter selected at configure time.
+For an installed build, point <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> at the installed module directory
+instead, such as <code class="docutils literal notranslate"><span class="pre">/path/to/install/plugin/lib</span></code>.</p>
+</section>
+<section id="common-recipes">
+<h2>Common Recipes<a class="headerlink" href="#common-recipes" title="Link to this heading">¶</a></h2>
+<p>Read header and section count:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">DMFXPy</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">DMFXPy</span><span class="o">.</span><span class="n">load_full_map_file</span><span class="p">(</span><span class="s2">"build/app.map.bin"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">target_triple</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">outputSections</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Resolve section names from string IDs:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">DMFXPy</span>
+
+<span class="n">strings</span> <span class="o">=</span> <span class="n">DMFXPy</span><span class="o">.</span><span class="n">load_map_strings</span><span class="p">(</span><span class="s2">"build/app.map.bin"</span><span class="p">)</span>
+<span class="n">sections</span> <span class="o">=</span> <span class="n">DMFXPy</span><span class="o">.</span><span class="n">load_output_sections</span><span class="p">(</span><span class="s2">"build/app.map.bin"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">[:</span><span class="mi">10</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">strings</span><span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">output_section_name_id</span><span class="p">],</span> <span class="n">s</span><span class="o">.</span><span class="n">output_section_size</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Inspect trampolines:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">DMFXPy</span>
+
+<span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">DMFXPy</span><span class="o">.</span><span class="n">load_trampolines</span><span class="p">(</span><span class="s2">"build/app.map.bin"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="n">trampoline_symbol_id</span><span class="p">,</span> <span class="n">t</span><span class="o">.</span><span class="n">target_symbol_id</span><span class="p">,</span> <span class="n">t</span><span class="o">.</span><span class="n">output_section_id</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Inspect linker-script sources:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">DMFXPy</span>
+
+<span class="k">for</span> <span class="n">script</span> <span class="ow">in</span> <span class="n">DMFXPy</span><span class="o">.</span><span class="n">load_linker_script_files</span><span class="p">(</span><span class="s2">"build/app.map.bin"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">script</span><span class="o">.</span><span class="n">file_path</span><span class="p">,</span> <span class="n">script</span><span class="o">.</span><span class="n">is_found</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Inspect ELF program headers:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">DMFXPy</span>
+
+<span class="k">for</span> <span class="n">ph</span> <span class="ow">in</span> <span class="n">DMFXPy</span><span class="o">.</span><span class="n">load_elf_program_headers</span><span class="p">(</span><span class="s2">"build/app.elf"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">ph</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">ph</span><span class="o">.</span><span class="n">type_name</span><span class="p">,</span> <span class="n">ph</span><span class="o">.</span><span class="n">virtual_address</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Round-trip serialization helper:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">DMFXPy</span>
+
+<span class="n">h</span> <span class="o">=</span> <span class="n">DMFXPy</span><span class="o">.</span><span class="n">MapHeader</span><span class="p">()</span>
+<span class="n">h</span><span class="o">.</span><span class="n">vendor_name</span> <span class="o">=</span> <span class="s2">"example"</span>
+<span class="n">raw</span> <span class="o">=</span> <span class="n">h</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">()</span>
+<span class="n">restored</span> <span class="o">=</span> <span class="n">DMFXPy</span><span class="o">.</span><span class="n">MapHeader</span><span class="p">()</span>
+<span class="n">restored</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">restored</span><span class="o">.</span><span class="n">vendor_name</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="dmfx-py-script">
+<h2>dmfx.py Script<a class="headerlink" href="#dmfx-py-script" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">dmfx.py</span></code> aggregates loaders, checks consistency against
+<code class="docutils literal notranslate"><span class="pre">load_full_map_file()</span></code>, and prints a readable text report.</p>
+<p>Synopsis:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python3 dmfx.py [mapfile] [--map-file &lt;path&gt;] [--elf &lt;path&gt;] \</span>
+<span class="go">  [-o &lt;path&gt;] [--summary-only] [--max-items &lt;count&gt;]</span>
+</pre></div>
+</div>
+<p>Arguments/options:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mapfile</span></code>: positional binary map path (mutually exclusive with <code class="docutils literal notranslate"><span class="pre">--map-file</span></code>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--map-file</span> <span class="pre">&lt;path&gt;</span></code>: binary map path</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--elf</span> <span class="pre">&lt;path&gt;</span></code>: optional ELF path</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">&lt;path&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">--output</span> <span class="pre">&lt;path&gt;</span></code>: output file</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--summary-only</span></code>: counts only</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--max-items</span> <span class="pre">&lt;count&gt;</span></code>: per-category print cap (default <code class="docutils literal notranslate"><span class="pre">20</span></code>)</p></li>
+</ul>
+<p>Examples:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python3 dmfx.py build/app.map.bin</span>
+<span class="go">python3 dmfx.py build/app.map.bin --summary-only</span>
+<span class="go">python3 dmfx.py --map-file build/app.map.bin --elf build/app.elf --max-items 10</span>
+<span class="go">python3 dmfx.py --elf build/app.elf -o elf-summary.txt --summary-only</span>
+</pre></div>
+</div>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ModuleNotFoundError:</span> <span class="pre">DMFXPy</span></code>:
+verify <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> and that the interpreter’s major/minor version matches
+the extension build.</p></li>
+<li><p>CMake cannot find a suitable Python installation:
+select Python 3.11+ with <code class="docutils literal notranslate"><span class="pre">Python3_EXECUTABLE</span></code> and install matching development
+headers/libraries and a compatible pybind11 package.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ImportError</span></code> mentioning an undefined C++ symbol:
+check that runtime library paths do not select an incompatible older libc++
+installation instead of the runtime matching the ELD toolchain.</p></li>
+<li><p>loader returns empty vectors unexpectedly:
+confirm input file path and that <code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> generation succeeded.</p></li>
+<li><p>ELF loaders fail:
+verify the file is a valid ELF produced by your target toolchain.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

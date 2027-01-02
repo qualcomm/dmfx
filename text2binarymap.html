@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>text2binarymap &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="dmfx-query" href="dmfx-query.html" />
+    <link rel="prev" title="Output Section View" href="output-section-view.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">text2binarymap</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#why-use-it">Why Use It</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#synopsis">Synopsis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#behavior">Behavior</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#examples">Examples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#recommended-follow-up-validation">Recommended Follow-Up Validation</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="output-section-view.html" title="previous chapter">Output Section View</a></li>
+      <li>Next: <a href="dmfx-query.html" title="next chapter">dmfx-query</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="text2binarymap">
+<h1>text2binarymap<a class="headerlink" href="#text2binarymap" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">text2binarymap</span></code> converts linker map text into DMFX’s shared Bitsery binary
+map format (<code class="docutils literal notranslate"><span class="pre">.map.bin</span></code>).</p>
+<p>Supported source formats:</p>
+<ul class="simple">
+<li><p>ELD text map (<code class="docutils literal notranslate"><span class="pre">--text-map</span></code>)</p></li>
+<li><p>GNU ld.bfd text map (<code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code>)</p></li>
+</ul>
+<section id="why-use-it">
+<h2>Why Use It<a class="headerlink" href="#why-use-it" title="Link to this heading">¶</a></h2>
+<p>Use this tool when your build already produces text maps but does not run
+<code class="docutils literal notranslate"><span class="pre">DMFXPlugin</span></code> directly. The converted <code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> can then be opened by:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">dmfx</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dmfx-query</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code></p></li>
+</ul>
+</section>
+<section id="synopsis">
+<h2>Synopsis<a class="headerlink" href="#synopsis" title="Link to this heading">¶</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">text2binarymap [--text-map &lt;path&gt; | --gnu-map &lt;path&gt;] [-o &lt;path&gt;]</span>
+</pre></div>
+</div>
+</section>
+<section id="behavior">
+<h2>Behavior<a class="headerlink" href="#behavior" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>exactly one input format flag is required (<code class="docutils literal notranslate"><span class="pre">--text-map</span></code> or <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code>);</p></li>
+<li><p>output path is printed to stdout;</p></li>
+<li><p>default output naming:</p>
+<ul>
+<li><p>source ends with <code class="docutils literal notranslate"><span class="pre">.map</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;.bin</span></code></p></li>
+<li><p>otherwise -&gt; <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;.map.bin</span></code>;</p></li>
+</ul>
+</li>
+<li><p>fields unavailable in source text remain schema defaults;</p></li>
+<li><p>conversion diagnostics are printed to stderr as <code class="docutils literal notranslate"><span class="pre">Info:</span></code> messages.</p></li>
+</ul>
+</section>
+<section id="examples">
+<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">¶</a></h2>
+<p>Default output path from ELD map:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">text2binarymap --text-map build/app.map</span>
+<span class="gp"># </span>Prints<span class="w"> </span>build/app.map.bin<span class="w"> </span>and<span class="w"> </span>creates<span class="w"> </span>that<span class="w"> </span>file.
+</pre></div>
+</div>
+<p>Explicit output path:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">text2binarymap --text-map build/app.map -o out/custom.map.bin</span>
+<span class="gp"># </span>Prints<span class="w"> </span>out/custom.map.bin<span class="w"> </span>and<span class="w"> </span>creates<span class="w"> </span>that<span class="w"> </span>file.
+</pre></div>
+</div>
+<p>GNU map conversion:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">text2binarymap --gnu-map build/app.gnu.map</span>
+<span class="gp"># </span>Prints<span class="w"> </span>build/app.gnu.map.bin<span class="w"> </span>and<span class="w"> </span>creates<span class="w"> </span>that<span class="w"> </span>file.
+</pre></div>
+</div>
+</section>
+<section id="recommended-follow-up-validation">
+<h2>Recommended Follow-Up Validation<a class="headerlink" href="#recommended-follow-up-validation" title="Link to this heading">¶</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --map-file build/app.map.bin --summary-only</span>
+</pre></div>
+</div>
+<p>This quickly confirms the converted file is readable and structurally complete.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

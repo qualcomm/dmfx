@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Offline HTML Dashboard &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="DMFX App Plugins" href="app-plugins.html" />
+    <link rel="prev" title="DMFX App Views and Features" href="views-and-features.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Offline HTML Dashboard</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#generate-a-dashboard">Generate a Dashboard</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#output-directory">Output Directory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#pages-and-navigation">Pages and Navigation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#discarded-records">Discarded Records</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#summary-chart">Summary Chart</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#memory-reports">Memory Reports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#browser-interactions">Browser Interactions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sharing-and-regeneration">Sharing and Regeneration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#implementation-and-maintenance">Implementation and Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="views-and-features.html" title="previous chapter">DMFX App Views and Features</a></li>
+      <li>Next: <a href="app-plugins.html" title="next chapter">DMFX App Plugins</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="offline-html-dashboard">
+<h1>Offline HTML Dashboard<a class="headerlink" href="#offline-html-dashboard" title="Link to this heading">¶</a></h1>
+<p>Use <code class="docutils literal notranslate"><span class="pre">dmfx</span> <span class="pre">--dashboard</span></code> to export the built-in DMFX views as local HTML pages.
+The command loads the same data used by the GUI, writes the dashboard, and exits
+without opening a window. A display server is not required, but the DMFX and Qt
+runtime dependencies must still be installed.</p>
+<section id="generate-a-dashboard">
+<h2>Generate a Dashboard<a class="headerlink" href="#generate-a-dashboard" title="Link to this heading">¶</a></h2>
+<p>Provide an explicit input option:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --dashboard --map-file build/app.map.bin</span>
+<span class="go">dmfx --dashboard --text-map build/app.map</span>
+<span class="go">dmfx --dashboard --gnu-map build/app.gnu.map</span>
+<span class="go">dmfx --dashboard --elf build/app.elf</span>
+<span class="go">dmfx --dashboard --archive build/libapp.a</span>
+</pre></div>
+</div>
+<p>To enrich a binary map with its corresponding ELF metadata:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --dashboard --map-file build/app.map.bin --elf build/app.elf</span>
+</pre></div>
+</div>
+<p>The map input remains the source of linker-specific relationships. See
+<a class="reference internal" href="data-inputs.html"><span class="std std-doc">Data Inputs</span></a> for loading, conversion, and ELF enrichment rules.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--map-file</span></code>, <code class="docutils literal notranslate"><span class="pre">--text-map</span></code>, <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code>, and <code class="docutils literal notranslate"><span class="pre">--archive</span></code> are mutually exclusive.
+<code class="docutils literal notranslate"><span class="pre">--dashboard</span></code> is an export flag, not a GUI view selector: combining it with
+<code class="docutils literal notranslate"><span class="pre">--summary</span></code> or <code class="docutils literal notranslate"><span class="pre">--input-analysis</span></code> still exports all dashboard pages and uses
+Summary as the homepage. Diff modes, app plugin options, and
+<code class="docutils literal notranslate"><span class="pre">--dump-input-analysis-tree</span></code> are not supported with <code class="docutils literal notranslate"><span class="pre">--dashboard</span></code>.</p>
+<p>The flag is named <code class="docutils literal notranslate"><span class="pre">--dashboard</span></code>; the former <code class="docutils literal notranslate"><span class="pre">--emit-html</span></code> name is not accepted.</p>
+</section>
+<section id="output-directory">
+<h2>Output Directory<a class="headerlink" href="#output-directory" title="Link to this heading">¶</a></h2>
+<p>The dashboard is written to <code class="docutils literal notranslate"><span class="pre">dmfx_&lt;input</span> <span class="pre">filename&gt;_dashboard</span></code> in the <strong>current
+working directory</strong>, not necessarily alongside the input. The filename retains
+all extensions:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>Dashboard homepage, relative to the current directory</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">build/app.map.bin</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dmfx_app.map.bin_dashboard/index.html</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build/app.map</span></code> with <code class="docutils literal notranslate"><span class="pre">--text-map</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dmfx_app.map_dashboard/index.html</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">build/app.gnu.map</span></code> with <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dmfx_app.gnu.map_dashboard/index.html</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build/app.elf</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dmfx_app.elf_dashboard/index.html</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">build/libapp.a</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dmfx_libapp.a_dashboard/index.html</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>With a map and ELF together, the dashboard directory uses the map filename.
+Text-map conversion writes a sibling binary map, such as <code class="docutils literal notranslate"><span class="pre">app.map.bin</span></code>, before
+exporting; the dashboard directory still uses the original text-map filename.</p>
+<p>To place the dashboard in a specific parent directory, change directories
+before running DMFX and use an absolute input path:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">mkdir -p reports</span>
+<span class="go">cd reports</span>
+<span class="go">dmfx --dashboard --map-file /path/to/build/app.map.bin</span>
+</pre></div>
+</div>
+<p>On success, the command prints the path to <code class="docutils literal notranslate"><span class="pre">index.html</span></code> and exits with status
+<code class="docutils literal notranslate"><span class="pre">0</span></code>. An input, conversion, directory-creation, or file-write failure returns
+status <code class="docutils literal notranslate"><span class="pre">1</span></code> and reports a diagnostic.</p>
+<p>Assets and pages are staged in temporary files before any generated file is
+replaced. A staging failure leaves existing generated files unchanged. Each
+replacement is atomic, and <code class="docutils literal notranslate"><span class="pre">index.html</span></code> is committed last so a new homepage
+is not published before its dependencies. The directory as a whole is not an
+atomic transaction: a commit failure or interrupted export can still leave
+mixed versions of files. Rerun a failed export before sharing its output.
+Symbolic links are not accepted as the dashboard directory or generated files.</p>
+</section>
+<section id="pages-and-navigation">
+<h2>Pages and Navigation<a class="headerlink" href="#pages-and-navigation" title="Link to this heading">¶</a></h2>
+<p>Open the generated <code class="docutils literal notranslate"><span class="pre">index.html</span></code> directly in a browser. The left-hand navigation
+links to every exported view:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>View</p></th>
+<th class="head"><p>Page</p></th>
+<th class="head"><p>Contents</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Summary</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">index.html</span></code></p></td>
+<td><p>Section-type byte totals, percentage breakdown, pie chart, and map-header information</p></td>
+</tr>
+<tr class="row-odd"><td><p>Output Sections</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">output-sections.html</span></code></p></td>
+<td><p>Output-section sizes, padding, types, offsets, addresses, alignment, flags, and segment associations</p></td>
+</tr>
+<tr class="row-even"><td><p>Rules</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rules.html</span></code></p></td>
+<td><p>Linker rules with matched-section counts and expandable matched-input-section and symbol drilldowns</p></td>
+</tr>
+<tr class="row-odd"><td><p>Input Sections</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">input-sections.html</span></code></p></td>
+<td><p>Input-section sizes, addresses, types, flags, and origin object/archive information</p></td>
+</tr>
+<tr class="row-even"><td><p>Symbols</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">symbols.html</span></code></p></td>
+<td><p>Symbol sizes, values, types, bindings, and section/file/archive associations</p></td>
+</tr>
+<tr class="row-odd"><td><p>Segments</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">segments.html</span></code></p></td>
+<td><p>Segment types, permissions, addresses, offsets, sizes, alignment, and output sections</p></td>
+</tr>
+<tr class="row-even"><td><p>Input Analysis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">input-analysis.html</span></code></p></td>
+<td><p>Expandable input-file hierarchy with byte-size column, archive/object input tables, section-summary values, and section/symbol detail tables</p></td>
+</tr>
+<tr class="row-odd"><td><p>Search</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">search.html</span></code></p></td>
+<td><p>Output sections, input sections, symbols, and segments in one searchable page</p></td>
+</tr>
+<tr class="row-even"><td><p>Linker Scripts</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">linker-scripts.html</span></code></p></td>
+<td><p>Expandable script paths and embedded script contents, when available</p></td>
+</tr>
+<tr class="row-odd"><td><p>Memory Reports</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">memory-reports.html</span></code></p></td>
+<td><p>Memory-region attributes, capacity, used/free space, section-type breakdowns, and mapped output sections</p></td>
+</tr>
+</tbody>
+</table>
+<p>Tables preserve the GUI’s prepared column labels, displayed values, tooltips,
+and default row order, except for dashboard-specific additions and ordering.
+Memory Reports orders each region’s output sections by size, largest first.
+Input Analysis exports all its table tabs, including
+tables populated lazily in the GUI. Views without records remain accessible
+with empty tables or an unavailable-records message. Relocatable ELF objects
+and relocatable archive members have Input Sections rather than Output
+Sections, just as in the GUI.</p>
+</section>
+<section id="discarded-records">
+<h2>Discarded Records<a class="headerlink" href="#discarded-records" title="Link to this heading">¶</a></h2>
+<p>For map records, Input Sections, Symbols, Input Analysis, rule drilldowns, and
+search results exclude garbage-collected and discarded input sections and their symbols.
+Common symbols explicitly marked garbage-collected are also excluded. The same
+shared data filtering is used by DMFX; rule match counts reflect retained
+sections, while raw map records remain available through the query tool.</p>
+<p>The Symbols table first uses retained named map symbols. If no rows remain,
+it falls back to available ELF symbols, including when all named map symbols
+were excluded as garbage-collected or discarded. ELF symbols are displayed
+normally, without applying map-record discard flags to ELF symbol indexes;
+the linked ELF already reflects the linker’s retention decisions. ELF rows
+are not merged into a nonempty map-symbol table. This matches DMFX’s Symbols
+view and does not change filtering in Input Analysis or rule drilldowns.</p>
+</section>
+<section id="summary-chart">
+<h2>Summary Chart<a class="headerlink" href="#summary-chart" title="Link to this heading">¶</a></h2>
+<p>Use the checkbox beside each section type to show or hide its pie slice.
+Debug is unchecked by default; other section types are checked. Slice
+proportions and tooltip percentages reflect the selected types. The size
+table and overall total always include all types, regardless of selection.</p>
+</section>
+<section id="memory-reports">
+<h2>Memory Reports<a class="headerlink" href="#memory-reports" title="Link to this heading">¶</a></h2>
+<p>Input Analysis’s inputs tree, Archive Inputs and Object File Inputs tables include
+one column per recorded memory region. Cells display the input’s allocated bytes and its
+percentage of the region’s total capacity, for example <code class="docutils literal notranslate"><span class="pre">1.50KB</span> <span class="pre">|</span> <span class="pre">2.34%</span></code>. Units use
+1024-byte scaling; hover for exact bytes. A zero-capacity region displays <code class="docutils literal notranslate"><span class="pre">0.00%</span></code>.
+Contributions sum non-discarded allocated input sections using the same runtime
+and load mappings as Memory Reports. Identical VMA/LMA images count once; distinct
+images count in their respective regions. Unmapped sections and linker padding
+are not attributed to inputs. Region columns are absent when no regions are
+recorded. Empty archive/object tables are hidden, including after filtering.
+Tree region columns are labeled <code class="docutils literal notranslate"><span class="pre">&lt;MemoryRegionName&gt;</span> <span class="pre">Usage</span></code> and follow the Size
+column. Directory and archive nodes sum
+their descendant inputs’ region contributions, with overflow-safe totals.
+The columns remain readable without the interactive tree library.</p>
+<p><code class="docutils literal notranslate"><span class="pre">MemoryReportData</span></code> in <code class="docutils literal notranslate"><span class="pre">dm/Core/MemoryReportData.h</span></code> prepares the region and
+output-section data independently of HTML rendering. Recorded VMA/LMA region
+IDs take precedence. Missing IDs are inferred only when the entire section
+fits exactly one region; invalid explicit IDs remain unmapped.</p>
+<p>Each region’s output-section table labels its counted-byte column
+<code class="docutils literal notranslate"><span class="pre">&lt;MemoryRegionName&gt;</span> <span class="pre">Size</span> <span class="pre">(Bytes)</span></code>; these values contribute to that region’s
+used total, while non-allocated sections show zero in this column.</p>
+<p>Usage sums allocated section sizes. BSS and NOLOAD sections occupy runtime
+memory but do not have load images. Identical VMA/LMA mappings count once;
+separate load images also consume their load region. Non-allocated sections
+remain listed when explicitly mapped but do not affect used/free totals.
+Free space is capacity minus used sizes, with overflow reported separately.
+Alignment gaps outside sections and overlays are not
+deduplicated or included as separate allocations. These are section-size
+totals, not a linker-script location-counter/high-water report.</p>
+<p>Maps that record region IDs but omit final section addresses still report
+size-based usage, with a warning that address-layout validation is unavailable.
+Sections with unresolvable mappings are listed separately. Maps without named
+memory regions show an empty report rather than inventing regions.</p>
+</section>
+<section id="browser-interactions">
+<h2>Browser Interactions<a class="headerlink" href="#browser-interactions" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Use <strong>Filter rows in this view</strong> for case-insensitive substring filtering.
+Clear the field to restore all rows. This is not the GUI’s wildcard or regex
+search mode. Matching drilldowns expand automatically; clearing the filter
+restores their previous expanded or collapsed state.</p></li>
+<li><p>Click a table’s column-heading button to alternate ascending and descending
+sorting. Numeric sorting handles hexadecimal addresses and 64-bit integers;
+size columns use exact byte-value tooltips where available, so rounded KB/MB
+labels do not change the underlying size order.</p></li>
+<li><p>Expand Rules entries to inspect matched input sections, then expand a
+matched section to inspect its symbols.</p></li>
+<li><p>Expand Linker Scripts entries to read embedded contents. Filtering this
+page also matches script text.</p></li>
+<li><p>Expand or collapse Input Analysis folders with their arrows or the keyboard’s
+Left/Right keys. <strong>Expand all</strong> and <strong>Collapse all</strong> control the full hierarchy.
+The right-aligned <strong>Size (Bytes)</strong> column uses exact input-file byte sizes;
+folders aggregate the input-file records beneath their paths, including
+records sharing a path. These are input-file sizes, not linked section sizes.
+Filtering matches tree names and byte sizes, opens matching ancestors, and
+restores the previous expansion state when cleared.</p></li>
+<li><p>Input Analysis shows horizontal tree-row gridlines and a vertical size-column
+divider. Click an input name (or activate it with the keyboard) to jump to
+<strong>Input Details</strong> below and show matching archive/object, input-section,
+output-section, and symbol rows. Folder clicks include the inputs beneath
+that path. Text filtering combines with this selection; <strong>Show all inputs</strong>
+clears the selection without clearing the text filter.</p></li>
+<li><p>Use the Search page to filter across its four record tables. A URL query
+such as <code class="docutils literal notranslate"><span class="pre">search.html?q=function_one</span></code> initializes the filter.</p></li>
+<li><p>On narrow screens, navigation moves above the content instead of remaining
+fixed on the left.</p></li>
+</ul>
+<p>The dashboard is a static snapshot. It does not reproduce GUI-only features
+such as ScratchPad, plugin windows, or chart drilldown. Input selection filters
+the exported tables rather than reloading source data. Tables remain usable
+independently of the original input files.</p>
+<p>All records are materialized during export and loaded into the browser; tables
+are not paginated or virtualized. Very large maps and extensive rule drilldowns
+can therefore require substantial memory and produce large reports.</p>
+</section>
+<section id="sharing-and-regeneration">
+<h2>Sharing and Regeneration<a class="headerlink" href="#sharing-and-regeneration" title="Link to this heading">¶</a></h2>
+<p>Dashboard generation prepares immutable display snapshots without constructing
+GUI windows. Existing table data presenters and shared rule relationship indexes
+preserve GUI values and default ordering. Normalized input paths and padding
+totals are prepared once per export; Search reuses source-page table snapshots.</p>
+<p>Independent HTML pages render with at most four workers. Set
+<code class="docutils literal notranslate"><span class="pre">DMFX_DASHBOARD_THREADS=1</span></code> for serial generation, or choose two to four workers.
+Larger values are capped at four; invalid or nonpositive values use the default.
+Workers do not access widgets, mutable map caches, or output files. Rendering
+buffers are bounded, and files are staged on the calling thread before any
+commits, with the homepage committed last. Temporary-file creation failures do
+not fall back to truncating an existing dashboard. Publication is atomic per
+file, not a transaction covering the entire directory.</p>
+<p>The generated directory contains HTML pages plus <code class="docutils literal notranslate"><span class="pre">dashboard.css</span></code> and
+<code class="docutils literal notranslate"><span class="pre">dashboard.js</span></code>. Keep these files together when copying or sharing a report.
+Chart.js, jQuery, and jsTree load from version-pinned jsDelivr CDN URLs with
+Subresource Integrity checks. Charts and interactive input trees require access
+to that CDN, or previously cached library responses. No web server or package
+installation is required. Tables, their gridlines, filtering, and sorting use
+local assets and remain available without network access. CDN scripts execute
+in the report’s page context; only view reports where this external dependency
+is acceptable.
+Use a browser with JavaScript and <code class="docutils literal notranslate"><span class="pre">BigInt</span></code> support for filtering and sorting.</p>
+<p>The Summary pie chart uses Chart.js, with hover tooltips showing exact byte
+totals and percentages. Ignore is included in the pie, the adjacent table,
+and the summary total and percentages. The dashboard and DMFX
+Summary pies use Code <code class="docutils literal notranslate"><span class="pre">#75FA61</span></code>, Data <code class="docutils literal notranslate"><span class="pre">#3282F6</span></code>, BSS <code class="docutils literal notranslate"><span class="pre">#EE8AF8</span></code>, Read Only
+<code class="docutils literal notranslate"><span class="pre">#FFFD55</span></code>, No Alloc <code class="docutils literal notranslate"><span class="pre">#FF6E81</span></code>, and Debug <code class="docutils literal notranslate"><span class="pre">#808080</span></code>.
+Zero-sized or empty summaries display a message instead
+of a chart. The adjacent table remains available without JavaScript or if the
+chart library cannot load. Filtering the table does not change the chart totals.
+Without JavaScript or access to jsTree’s CDN, Input Analysis retains its readable hierarchy and
+size column. Empty inputs show a message without interactive tree controls.</p>
+<p>Re-running the command for the same input filename replaces generated files in
+the same directory. Inputs with the same basename share an output directory
+when exported from the same working directory; use separate report parent
+directories if you need to retain both dashboards.
+Re-exporting also removes obsolete local library bundles and their old license
+file from earlier dashboard versions. Unrelated files are not removed.</p>
+<p>Reports can include symbol names, full file paths, linker command lines, and
+linker-script contents. Review the exported data before sharing it.</p>
+</section>
+<section id="implementation-and-maintenance">
+<h2>Implementation and Maintenance<a class="headerlink" href="#implementation-and-maintenance" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">dmfx_app/tools/HTMLDashboard.cpp</span></code> renders escaped HTML from the GUI’s prepared
+tables and trees. Browser behavior and styling live separately in
+<code class="docutils literal notranslate"><span class="pre">dmfx_app/include/dm/Resources/HTMLDashboard/dashboard.js</span></code> and <code class="docutils literal notranslate"><span class="pre">dashboard.css</span></code>.
+The application script and stylesheet are embedded through Qt resources, so
+installed exports do not depend on the source tree. Rebuild DMFX after changing
+either asset or the HTML generator.</p>
+<p>Summary loads Chart.js 4.6.1; Input Analysis loads jQuery 3.7.1 followed by jsTree
+3.3.17. Other pages load no third-party scripts. When updating a library version,
+verify the CDN response against the official npm distribution, update the
+SHA-384 integrity attribute and test expectations, and run the HTMLDashboard
+tests. No local copies of these libraries are embedded or exported.</p>
+<p>A small jsTree plugin renders the size column using text-only
+DOM nodes, preserving literal filenames and exact byte strings. The dashboard’s
+CSS supplies the tree theme without sprite images or external stylesheets.</p>
+<p>Filtering caches row search text and disclosure descendants; sorting computes
+cell keys once per click, reuses an <code class="docutils literal notranslate"><span class="pre">Intl.Collator</span></code>, and batches row moves in a
+document fragment. Table operations use native DOM APIs; jQuery is limited to
+the jsTree integration.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">test/App/HTMLDashboard</span></code> lit tests cover input formats, data parity,
+escaping, failed exports, output-path safety, and browser interactions. Browser
+checks require a Chromium-compatible executable detected by the lit configuration.
+Browser checks also require network access to the CDN.</p>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Unknown option:</strong> use <code class="docutils literal notranslate"><span class="pre">--dashboard</span></code>, not <code class="docutils literal notranslate"><span class="pre">--emit-html</span></code>, and make sure the
+executable has been rebuilt with dashboard support.</p></li>
+<li><p><strong>Missing or invalid input:</strong> check the explicit input path and the diagnostic
+identifying the affected option.</p></li>
+<li><p><strong>Cannot create the dashboard directory:</strong> check the current working
+directory’s permissions and whether the destination name is already a file.</p></li>
+<li><p><strong>Cannot write an asset or page:</strong> check permissions and conflicting files
+or directories in the destination. Resolve the diagnostic and rerun the
+export before sharing a partially generated report.</p></li>
+<li><p><strong>Missing styling, interactions, or chart:</strong> keep <code class="docutils literal notranslate"><span class="pre">dashboard.css</span></code>
+and <code class="docutils literal notranslate"><span class="pre">dashboard.js</span></code> next to the HTML pages and enable JavaScript in the browser.
+If only the chart or interactive tree is missing, check access to
+<code class="docutils literal notranslate"><span class="pre">cdn.jsdelivr.net</span></code>, browser security policies, and script integrity errors.</p></li>
+<li><p><strong>An empty view:</strong> check whether the input provides those records. Text maps
+can lack complete segment information, and input-only relocatable data has
+no Output Sections.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

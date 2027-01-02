@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>MapData C++ API &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="DMFXPy and dmfx.py" href="python-tools.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">MapData C++ API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#construction-and-loading">Construction and Loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#core-record-accessors">Core Record Accessors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#section-type-and-size-apis">Section-Type and Size APIs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#elf-query-apis">ELF Query APIs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#input-analysis-helpers">Input Analysis Helpers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#diff-api">Diff API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#build-labels">Build Labels</a></li>
+</ul>
+</li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="python-tools.html" title="previous chapter">DMFXPy and dmfx.py</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="mapdata-c-api">
+<h1>MapData C++ API<a class="headerlink" href="#mapdata-c-api" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">DMFX::MapData</span></code> is the core C++ reader/model used by the GUI and CLI tools.
+It provides lazy map deserialization, optional ELF enrichment, section
+classification helpers, query APIs, and map-to-map diff helpers.</p>
+<p>Primary header:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">dmfx_app/include/dm/Core/MapData.h</span></code></p></li>
+</ul>
+<section id="construction-and-loading">
+<h2>Construction and Loading<a class="headerlink" href="#construction-and-loading" title="Link to this heading">¶</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;dm/Config/MapConfig.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;dm/Core/MapData.h&gt;</span>
+
+<span class="n">DMFX</span><span class="o">::</span><span class="n">MapConfig</span><span class="w"> </span><span class="n">config</span><span class="p">;</span>
+<span class="n">config</span><span class="p">.</span><span class="n">setMapFileName</span><span class="p">(</span><span class="s">"build/app.map.bin"</span><span class="p">);</span>
+<span class="n">config</span><span class="p">.</span><span class="n">setELFFileName</span><span class="p">(</span><span class="s">"build/app.elf"</span><span class="p">);</span><span class="w"> </span><span class="c1">// optional</span>
+
+<span class="n">DMFX</span><span class="o">::</span><span class="n">MapData</span><span class="w"> </span><span class="nf">data</span><span class="p">(</span><span class="o">&amp;</span><span class="n">config</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">data</span><span class="p">.</span><span class="n">readBinaryMap</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// handle load failure</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Load behavior:</p>
+<ul class="simple">
+<li><p>map input can be binary map, ELF-only fallback path, or map+ELF;</p></li>
+<li><p>map records remain authoritative for linker relationships;</p></li>
+<li><p>ELF records enrich output sections and expose ELF symbols/program headers.</p></li>
+</ul>
+</section>
+<section id="core-record-accessors">
+<h2>Core Record Accessors<a class="headerlink" href="#core-record-accessors" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">MapData</span></code> aliases schema records and exposes read-only vectors:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">getMapFile()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getOutputSectionVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getSegmentVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getMemoryRegionVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getOutputSectionPaddingVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputTableVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputSectionVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getFragmentVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getResolvedSymbolVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getCommonSymbolVector()</span></code></p></li>
+</ul>
+<p>ID/name helpers:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">getStringFromId(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getOutputSectionFromID(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">getOutputSectionNameFromID(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputSectionFromID(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">getInputSectionNameFromID(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getSegmentFromID(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">getSegmentNameFromID(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getSymbolFromID(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">getSymbolNameFromID(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getCommonSymbolFromID(...)</span></code></p></li>
+</ul>
+</section>
+<section id="section-type-and-size-apis">
+<h2>Section-Type and Size APIs<a class="headerlink" href="#section-type-and-size-apis" title="Link to this heading">¶</a></h2>
+<p>Classification helpers:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">getSectionType(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getSectionTypeString(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getOutputSectionSizeTotalsByType()</span></code></p></li>
+</ul>
+<p>These are used by Summary and Input Analysis aggregation logic.</p>
+<p>Raw input-section and resolved-symbol accessors preserve every record and its
+original ID, including discarded records. Presentation code uses
+<code class="docutils literal notranslate"><span class="pre">isDiscardedInputSection(section)</span></code> (<code class="docutils literal notranslate"><span class="pre">discarded_kind</span> <span class="pre">!=</span> <span class="pre">0</span></code>) and
+<code class="docutils literal notranslate"><span class="pre">isDiscardedSymbol(symbolID)</span></code> to exclude garbage-collected/discarded sections,
+their symbols, and common symbols explicitly marked garbage-collected.
+<code class="docutils literal notranslate"><span class="pre">getInputSectionIDsForRule()</span></code> and <code class="docutils literal notranslate"><span class="pre">getSymbolIDsForInputSection()</span></code> return only
+retained record IDs, and Input Analysis additionally excludes debug records.</p>
+<p><code class="docutils literal notranslate"><span class="pre">isDiscardedSymbol(symbolID)</span></code> expects an original resolved-symbol record ID
+from the map, not an ELF symbol index. <code class="docutils literal notranslate"><span class="pre">SymbolsTableData::prepareSymbolsData()</span></code>
+first prepares retained named map-symbol rows. If those rows are empty, it
+uses <code class="docutils literal notranslate"><span class="pre">getELFSymbolInfo()</span></code> as a fallback, even when named map symbols existed
+but were all filtered out. ELF fallback rows are displayed normally rather
+than checked against map-record discard flags; they are not merged into a
+nonempty map-symbol table. DMFX and the HTML dashboard share this preparation.</p>
+</section>
+<section id="elf-query-apis">
+<h2>ELF Query APIs<a class="headerlink" href="#elf-query-apis" title="Link to this heading">¶</a></h2>
+<p>ELF record access:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFOutputSectionInfo()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFSymbolInfo()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFProgramHeaderInfo()</span></code></p></li>
+</ul>
+<p>Symbol filters:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFSymbols(filter)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFSymbolsForSectionIndex(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFSymbolsForSectionName(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFSymbolsForOutputSectionName(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFSymbolsForBinding(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFSymbolsForType(...)</span></code></p></li>
+</ul>
+<p>Formatting helpers:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFTypeString(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getFlagString(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getELFSegmentTypeString(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getElfSegmentFlagString(...)</span></code></p></li>
+</ul>
+</section>
+<section id="input-analysis-helpers">
+<h2>Input Analysis Helpers<a class="headerlink" href="#input-analysis-helpers" title="Link to this heading">¶</a></h2>
+<p>Backflow helpers used by Input Analysis view:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisOutputSectionVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisInputSectionVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisResolvedSymbolVector()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisInputIDsForInput(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisInputIDsForInputs(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisInputSectionsForInput(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisInputSectionsForInputs(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisResolvedSymbolsForInput(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisResolvedSymbolsForInputs(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisOutputSectionsForInput(...)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">getInputAnalysisOutputSectionsForInputs(...)</span></code></p></li>
+</ul>
+</section>
+<section id="diff-api">
+<h2>Diff API<a class="headerlink" href="#diff-api" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">MapData</span></code> provides static output-section/symbol diff generation:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">diffs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DMFX</span><span class="o">::</span><span class="n">MapData</span><span class="o">::</span><span class="n">buildOutputSectionSymbolDiff</span><span class="p">(</span><span class="o">&amp;</span><span class="n">oldData</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">newData</span><span class="p">);</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="n">d</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">diffs</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// d.section_name, d.old_section_size, d.new_section_size</span>
+<span class="w">  </span><span class="c1">// d.added_symbols / removed_symbols / modified_symbols</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The result includes per-section size deltas and per-symbol added/removed/modified
+entries for downstream UI or reporting.</p>
+</section>
+<section id="build-labels">
+<h2>Build Labels<a class="headerlink" href="#build-labels" title="Link to this heading">¶</a></h2>
+<p>For view/window titles and reports:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">getBuildString(path)</span></code> returns a human-readable build name derived from the
+map/ELF path.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

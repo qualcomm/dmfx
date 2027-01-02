@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Bitsery and ELF Data Inputs &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="DMFX Plugin" href="dmfx-plugin.html" />
+    <link rel="prev" title="DMFX App Plugins" href="app-plugins.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Bitsery and ELF Data Inputs</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#bitsery-binary-map-input">Bitsery Binary Map Input</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#elf-input">ELF Input</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#input-selection">Input Selection</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="app-plugins.html" title="previous chapter">DMFX App Plugins</a></li>
+      <li>Next: <a href="dmfx-plugin.html" title="next chapter">DMFX Plugin</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="bitsery-and-elf-data-inputs">
+<h1>Bitsery and ELF Data Inputs<a class="headerlink" href="#bitsery-and-elf-data-inputs" title="Link to this heading">¶</a></h1>
+<p>DMFX App can load data from a Bitsery-serialized binary map file, an ELF
+file, a static archive (<code class="docutils literal notranslate"><span class="pre">.a</span></code>), or combinations where applicable. The binary map
+provides DMFX-specific linker data, while ELF/archive paths provide section,
+symbol, and program-header metadata parsed from ELF files.</p>
+<section id="bitsery-binary-map-input">
+<h2>Bitsery Binary Map Input<a class="headerlink" href="#bitsery-binary-map-input" title="Link to this heading">¶</a></h2>
+<p>The primary DMFX input is a binary map file deserialized with Bitsery. The
+application reads this file through the <code class="docutils literal notranslate"><span class="pre">MapData</span></code> model and populates output
+sections, segments, input tables, input sections, fragments, resolved symbols,
+padding, string tables, ELF type/flag lookup tables, and related linker metadata
+used by the UI.</p>
+<p>Binary maps are normally generated by <code class="docutils literal notranslate"><span class="pre">DMFXPlugin</span></code> during an <code class="docutils literal notranslate"><span class="pre">eld</span></code> link. See
+<a class="reference internal" href="dmfx-plugin.html"><span class="std std-doc">DMFX Plugin</span></a> for plugin configuration, <code class="docutils literal notranslate"><span class="pre">--dmfx</span></code>
+usage, generated file naming, and verification examples.</p>
+<p>When a map file path is supplied, the loader first tries that exact path. If the
+path does not end in <code class="docutils literal notranslate"><span class="pre">.bin</span></code>, it also tries the same path with <code class="docutils literal notranslate"><span class="pre">.bin</span></code> appended.
+When an ELF path is supplied without an explicit map file, the loader also looks
+for a sibling <code class="docutils literal notranslate"><span class="pre">.bin</span></code> file by replacing the <code class="docutils literal notranslate"><span class="pre">.elf</span></code> suffix with <code class="docutils literal notranslate"><span class="pre">.bin</span></code>.</p>
+<p>Bitsery deserialization applies bounded string reads and bounded container reads
+through <code class="docutils literal notranslate"><span class="pre">MapData::MaxSizes</span></code> so malformed input cannot request unbounded string
+or container growth during loading. String-table entries may be up to
+64 KiB, so long symbol names are not rejected by the 2048-byte limit that
+applies to other string fields. After deserialization, <code class="docutils literal notranslate"><span class="pre">MapData</span></code> validates
+string-table and record references before accepting the binary map. Invalid
+references cause the binary input to be rejected rather than exposing
+partially linked records to the views.</p>
+</section>
+<section id="elf-input">
+<h2>ELF Input<a class="headerlink" href="#elf-input" title="Link to this heading">¶</a></h2>
+<p>ELF input is read through <code class="docutils literal notranslate"><span class="pre">LLVMELFReader</span></code>. The reader invokes <code class="docutils literal notranslate"><span class="pre">llvm-readobj</span></code> and
+parses LLVM-style output for these ELF records:</p>
+<ul class="simple">
+<li><p>output sections, including name, index, address, offset, size, permissions,
+alignment, entry size, section type, link index, and section info;</p></li>
+<li><p>symbols, including name, value, size, binding, type, visibility data, and
+section association;</p></li>
+<li><p>program headers, including type, offsets, virtual and physical addresses,
+file and memory sizes, flags, and alignment.</p></li>
+</ul>
+<p>When only executable (<code class="docutils literal notranslate"><span class="pre">ET_EXEC</span></code>) or shared-object (<code class="docutils literal notranslate"><span class="pre">ET_DYN</span></code>) ELF data is
+available, DMFX App builds a minimal in-memory map from the ELF output sections
+so section-oriented views can still operate. Relocatable ELF inputs (<code class="docutils literal notranslate"><span class="pre">ET_REL</span></code>
+object files) instead populate Input Sections and do not synthesize Output
+Sections. Every section read from the object file, including unnamed sections,
+is represented in Input Sections. For a direct <code class="docutils literal notranslate"><span class="pre">--elf</span></code> relocatable input, this
+behavior takes precedence over a sibling <code class="docutils literal notranslate"><span class="pre">.bin</span></code> map that may otherwise be
+discovered automatically.</p>
+<p>The same classification is applied to every archive member. Relocatable archive
+members contribute Input Sections, fragments, and symbols without creating
+Output Sections; executable and shared-object members retain their output
+sections. When both a binary map and a non-relocatable ELF input are available,
+ELF data enriches missing output-section fields and provides symbol and
+program-header information for ELF-aware views.</p>
+</section>
+<section id="input-selection">
+<h2>Input Selection<a class="headerlink" href="#input-selection" title="Link to this heading">¶</a></h2>
+<p>The GUI and command-line entry points accept map, archive, and ELF inputs.
+For single-input mode, <code class="docutils literal notranslate"><span class="pre">--map-file</span></code> selects a Bitsery binary map, <code class="docutils literal notranslate"><span class="pre">--archive</span></code>
+selects a static archive (<code class="docutils literal notranslate"><span class="pre">.a</span></code>), and <code class="docutils literal notranslate"><span class="pre">--elf</span></code> selects an ELF file. <code class="docutils literal notranslate"><span class="pre">--text-map</span></code>
+selects an ELD text map and <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code> selects a GNU ld.bfd map; either text
+option is converted to a binary map before loading and is mutually exclusive
+with <code class="docutils literal notranslate"><span class="pre">--map-file</span></code>, <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code>, <code class="docutils literal notranslate"><span class="pre">--text-map</span></code>, and <code class="docutils literal notranslate"><span class="pre">--archive</span></code>.
+<code class="docutils literal notranslate"><span class="pre">--input-analysis</span></code> opens the input-analysis view for the loaded map. For diff
+mode, <code class="docutils literal notranslate"><span class="pre">--map-file-old</span></code> and <code class="docutils literal notranslate"><span class="pre">--map-file-new</span></code> select the required binary maps,
+while <code class="docutils literal notranslate"><span class="pre">--elf-old</span></code> and <code class="docutils literal notranslate"><span class="pre">--elf-new</span></code> may be provided to enrich each side with
+matching ELF metadata. For ELF-only comparison, <code class="docutils literal notranslate"><span class="pre">--elf-diff</span></code> requires
+<code class="docutils literal notranslate"><span class="pre">--elf-old</span></code> and <code class="docutils literal notranslate"><span class="pre">--elf-new</span></code> and rejects binary-map old/new inputs.</p>
+<p>For archive input, DMFX synthesizes in-memory Bitsery-schema records from
+archive members and ELF records discovered by <code class="docutils literal notranslate"><span class="pre">LLVMArchiveReader</span></code>. The records
+reflect each member’s ELF type: relocatable members have Input Sections,
+Fragments, and Symbols, while executable and shared-object members also have
+Output Sections. The loader succeeds if a binary map, archive synthesis, or ELF
+data can be loaded. If both binary-map and ELF data are present, the binary map
+remains the source of DMFX-specific linker relationships and the ELF file
+supplies additional low-level binary metadata.</p>
+<p>Positional inputs are not accepted by the GUI launcher. Use the explicit input
+options documented above.</p>
+<p>Add <code class="docutils literal notranslate"><span class="pre">--dashboard</span></code> to a supported single-input command to export the loaded
+records as an offline HTML dashboard rather than opening the GUI. Binary maps,
+ELD/GNU text maps, ELF files, archives, and map-plus-ELF enrichment use the same
+loading rules. The dashboard directory is created in the current working
+directory using the original input filename; text conversion does not change
+that name. See <a class="reference internal" href="dashboard.html"><span class="std std-doc">Offline HTML Dashboard</span></a> for details and supported
+option combinations.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

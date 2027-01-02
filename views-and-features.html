@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>DMFX App Views and Features &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Offline HTML Dashboard" href="dashboard.html" />
+    <link rel="prev" title="Building and Testing" href="testing.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">DMFX App Views and Features</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#in-app-help">In-App Help</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#launch-modes-and-inputs">Launch Modes and Inputs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#offline-html-dashboard">Offline HTML Dashboard</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#summary-view">Summary View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#output-sections-view">Output Sections View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#linker-script-rules-view">Linker Script Rules View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#symbols-view">Symbols View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#input-sections-view">Input Sections View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#segments-view">Segments View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#input-analysis-view">Input Analysis View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#search-view">Search View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#diff-view">Diff View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#elf-diff-view">ELF Diff View</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#shared-behavior">Shared Behavior</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="testing.html" title="previous chapter">Building and Testing</a></li>
+      <li>Next: <a href="dashboard.html" title="next chapter">Offline HTML Dashboard</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="dmfx-app-views-and-features">
+<h1>DMFX App Views and Features<a class="headerlink" href="#dmfx-app-views-and-features" title="Link to this heading">¶</a></h1>
+<p>DMFX App loads DMFX binary map files, ELF files, or both, and presents the
+records through focused Qt views. The GUI entry point is the <code class="docutils literal notranslate"><span class="pre">dmfx</span></code>
+executable built from <code class="docutils literal notranslate"><span class="pre">dmfx_app/tools/main.cpp</span></code>.</p>
+<section id="in-app-help">
+<h2>In-App Help<a class="headerlink" href="#in-app-help" title="Link to this heading">¶</a></h2>
+<p>Click the Help icon or press F1 in Summary, Output Sections, Input Sections,
+Symbols, Input Analysis, Rules, Segments, Linker Scripts, Search, Diff, or
+ELF Diff to open guidance for that view. Each help page explains the data,
+available interactions, and accounting or input-data limitations. The read-only
+dialog supports scrolling and copying; close it with Close or Escape.
+Scratchpad also has a Help button explaining shared notes and Save Markdown.</p>
+<p>Search guidance distinguishes case-insensitive substring matching from
+case-sensitive wildcard patterns (<code class="docutils literal notranslate"><span class="pre">*</span></code> and <code class="docutils literal notranslate"><span class="pre">?</span></code>), rather than regular expressions.
+Summary guidance covers category checkboxes, the selected-category Total,
+Debug being hidden initially, and section-type drilldown for both linked and
+input-only relocatable data.</p>
+</section>
+<section id="launch-modes-and-inputs">
+<h2>Launch Modes and Inputs<a class="headerlink" href="#launch-modes-and-inputs" title="Link to this heading">¶</a></h2>
+<p>Single-input mode (default Summary view):</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --map-file build/app.map.bin</span>
+<span class="go">dmfx --text-map build/app.map</span>
+<span class="go">dmfx --archive build/libapp.a</span>
+</pre></div>
+</div>
+<p>Open Summary from an ELD text map or GNU ld.bfd map (auto-converted to
+<code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> before loading):</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --text-map build/app.map</span>
+<span class="go">dmfx --gnu-map build/app.gnu.map</span>
+</pre></div>
+</div>
+<p>Open Summary from a static archive (<code class="docutils literal notranslate"><span class="pre">.a</span></code>) with map records synthesized from
+archive members:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --archive build/libapp.a</span>
+</pre></div>
+</div>
+<p>Open the default view with an ELF file and any sibling <code class="docutils literal notranslate"><span class="pre">.bin</span></code> map that the
+loader can find:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --elf build/app.elf</span>
+<span class="go">dmfx --map-file build/app.map.bin --elf build/app.elf</span>
+</pre></div>
+</div>
+<p>Relocatable ELF inputs (<code class="docutils literal notranslate"><span class="pre">ET_REL</span></code> object files) are represented as Input
+Sections. Every object-file section is listed there, while Output Sections is
+empty. Summary pie-slice drilldown opens a filtered Input Sections view rather
+than Output Sections. The same rule is applied independently to each archive
+member: relocatable members provide Input Sections only, whereas executable and
+shared-object members provide Output Sections.</p>
+<p>Direct view launch:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --map-file build/app.map.bin --input-analysis</span>
+<span class="go">dmfx --summary --map-file build/app.map.bin</span>
+</pre></div>
+</div>
+<p>Map diff mode:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --diff \</span>
+<span class="go">  --map-file-old build/old/app.map.bin \</span>
+<span class="go">  --map-file-new build/new/app.map.bin \</span>
+<span class="go">  --elf-old build/old/app.elf \</span>
+<span class="go">  --elf-new build/new/app.elf</span>
+</pre></div>
+</div>
+<p>ELF diff mode:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --elf-diff --elf-old build/old/app.elf --elf-new build/new/app.elf</span>
+</pre></div>
+</div>
+<p>Validation rules implemented by the launcher:</p>
+<ul class="simple">
+<li><p>Positional inputs are rejected; use explicit options.</p></li>
+<li><p>Only one view flag is allowed: <code class="docutils literal notranslate"><span class="pre">--summary</span></code>, <code class="docutils literal notranslate"><span class="pre">--input-analysis</span></code>, <code class="docutils literal notranslate"><span class="pre">--diff</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--elf-diff</span></code>, or <code class="docutils literal notranslate"><span class="pre">--plugin-view</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--map-file</span></code>, <code class="docutils literal notranslate"><span class="pre">--text-map</span></code>, <code class="docutils literal notranslate"><span class="pre">--gnu-map</span></code>, and <code class="docutils literal notranslate"><span class="pre">--archive</span></code> are mutually exclusive.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--diff</span></code> requires both <code class="docutils literal notranslate"><span class="pre">--map-file-old</span></code> and <code class="docutils literal notranslate"><span class="pre">--map-file-new</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--elf-diff</span></code> requires both <code class="docutils literal notranslate"><span class="pre">--elf-old</span></code> and <code class="docutils literal notranslate"><span class="pre">--elf-new</span></code>, and rejects
+map-old/map-new inputs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--plugin-path</span></code> is accepted only with <code class="docutils literal notranslate"><span class="pre">--summary</span></code> or <code class="docutils literal notranslate"><span class="pre">--plugin-view</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--plugin-view</span></code> requires <code class="docutils literal notranslate"><span class="pre">--plugin-path</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--plugin-inputs-dir</span></code> requires <code class="docutils literal notranslate"><span class="pre">--plugin-path</span></code>.</p></li>
+</ul>
+<p>For automation, <code class="docutils literal notranslate"><span class="pre">--dump-input-analysis-tree</span></code> with <code class="docutils literal notranslate"><span class="pre">--input-analysis</span></code> prints the
+Input Analysis tree and exits.</p>
+</section>
+<section id="offline-html-dashboard">
+<h2>Offline HTML Dashboard<a class="headerlink" href="#offline-html-dashboard" title="Link to this heading">¶</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">--dashboard</span></code> with a single input to export the built-in views and exit
+without opening the GUI or requiring a display server:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --dashboard --map-file build/app.map.bin</span>
+</pre></div>
+</div>
+<p>The exporter creates <code class="docutils literal notranslate"><span class="pre">dmfx_&lt;input</span> <span class="pre">filename&gt;_dashboard</span></code> in the current working
+directory, retaining the input filename’s extensions. For example, <code class="docutils literal notranslate"><span class="pre">app.map.bin</span></code>
+produces <code class="docutils literal notranslate"><span class="pre">dmfx_app.map.bin_dashboard/index.html</span></code>. Text-map conversion retains
+the original text-map filename for the dashboard directory.</p>
+<p>Open <code class="docutils literal notranslate"><span class="pre">index.html</span></code> in a browser. The left navigation includes Summary (the
+homepage), Output Sections, Rules, Input Sections, Symbols, Segments,
+Input Analysis, Search, and Linker Scripts. Tables preserve GUI data and support
+filtering, sorting, and expandable rule drilldowns. All assets are local; keep
+the generated directory together when sharing it.</p>
+<p>See <a class="reference internal" href="dashboard.html"><span class="std std-doc">Offline HTML Dashboard</span></a> for the full input/output examples,
+page contents, browser interactions, regeneration behavior, supported options,
+and troubleshooting.</p>
+</section>
+<section id="summary-view">
+<h2>Summary View<a class="headerlink" href="#summary-view" title="Link to this heading">¶</a></h2>
+<p>Summary is the default view when no specific view flag is passed.</p>
+<p>Primary content:</p>
+<ul class="simple">
+<li><p>a size-summary pie chart over section-type totals (<code class="docutils literal notranslate"><span class="pre">Code</span></code>, <code class="docutils literal notranslate"><span class="pre">Data</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Read</span> <span class="pre">Only</span></code>, <code class="docutils literal notranslate"><span class="pre">BSS</span></code>, <code class="docutils literal notranslate"><span class="pre">Debug</span></code>, <code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">Alloc</span></code>);</p></li>
+<li><p>a map-info table with key map-header fields.</p></li>
+</ul>
+<p>Toolbar actions:</p>
+<ul class="simple">
+<li><p>when the loaded data has Output Sections: <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Rules</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Symbols</span></code>, <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Analysis</span></code>, and <code class="docutils literal notranslate"><span class="pre">Segments</span></code> open those
+windows directly. This includes archives containing executable or
+shared-object members.</p></li>
+<li><p>when the loaded data has no Output Sections, such as a relocatable <code class="docutils literal notranslate"><span class="pre">--elf</span></code>
+input or an archive containing only relocatable members: <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code>
+and <code class="docutils literal notranslate"><span class="pre">Rules</span></code> are hidden; <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Symbols</span></code>, <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Analysis</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">Segments</span></code> remain available.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code> opens the shared notes dock.</p></li>
+<li><p>plugin actions are added when <code class="docutils literal notranslate"><span class="pre">--plugin-path</span></code> loads app plugins.</p></li>
+<li><p>built-in search controls:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">SummarySearchInput</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SummaryRegexCheckbox</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SummarySearchButton</span></code></p></li>
+</ul>
+</li>
+</ul>
+<p>Search behavior:</p>
+<ul class="simple">
+<li><p>empty search text is ignored;</p></li>
+<li><p>substring search is case-insensitive;</p></li>
+<li><p>checked Wildcard search uses case-sensitive wildcard patterns.</p></li>
+</ul>
+<p>Pie-chart drilldown:</p>
+<ul class="simple">
+<li><p>when Output Sections are available, clicking a section-type slice opens
+Output Sections and filters rows to that section type;</p></li>
+<li><p>for input-only relocatable data, clicking a section-type slice opens Input
+Sections and applies the same section-type filter.</p></li>
+</ul>
+</section>
+<section id="output-sections-view">
+<h2>Output Sections View<a class="headerlink" href="#output-sections-view" title="Link to this heading">¶</a></h2>
+<p>Output Sections is the main section-level table (<code class="docutils literal notranslate"><span class="pre">OutputSectionWindow</span></code>).</p>
+<ul class="simple">
+<li><p>one row per non-empty output section;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Segments</span></code> lists the linker segments containing each output section;</p></li>
+<li><p>numeric sorting for size/address columns;</p></li>
+<li><p>case-sensitive wildcard filter (<code class="docutils literal notranslate"><span class="pre">Filter</span> <span class="pre">Sections</span></code>);</p></li>
+<li><p>optional padding table and linker-script hierarchy tree;</p></li>
+<li><p>closable column headers: click a header’s <code class="docutils literal notranslate"><span class="pre">X</span></code> control to hide it, then use
+the <code class="docutils literal notranslate"><span class="pre">Columns</span></code> toolbar menu to restore hidden columns for the current view
+session.</p></li>
+</ul>
+<p>Cross-view navigation:</p>
+<ul class="simple">
+<li><p>row click opens Symbols filtered to the selected output section;</p></li>
+<li><p>toolbar provides <code class="docutils literal notranslate"><span class="pre">Home</span></code>, <code class="docutils literal notranslate"><span class="pre">Symbols</span></code>, <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Analysis</span></code>, and <code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code>
+navigation;</p></li>
+<li><p>toolbar also includes <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Sections</span></code> navigation.</p></li>
+<li><p>segment drilldown and summary-slice drilldown apply table filters here.</p></li>
+</ul>
+<p>See <a class="reference internal" href="output-section-view.html"><span class="std std-doc">Output Section View</span></a> for full table details.</p>
+</section>
+<section id="linker-script-rules-view">
+<h2>Linker Script Rules View<a class="headerlink" href="#linker-script-rules-view" title="Link to this heading">¶</a></h2>
+<p>Rules (<code class="docutils literal notranslate"><span class="pre">RulesWindow</span></code>) shows linker-script placement rules and lets a user drill
+from a rule down to the input sections and symbols it placed. The Summary
+toolbar exposes it only when the loaded data has Output Sections; it is hidden
+for input-only relocatable data.</p>
+<p>Layout: three linked tables, left to right.</p>
+<ul class="simple">
+<li><p><strong>Rules</strong> (<code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Section</span></code>, <code class="docutils literal notranslate"><span class="pre">Rule</span></code>): one row per rule, grouped by output
+section. Rows for rules whose output section has a name are listed first,
+grouped in output-section order; rules whose output section has no name
+(for example, an out-of-range or unresolved <code class="docutils literal notranslate"><span class="pre">output_section_id</span></code>) are
+listed afterward, with a blank <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Section</span></code> cell. The <code class="docutils literal notranslate"><span class="pre">Rule</span></code> column
+shows the rule string with commas inserted before the <code class="docutils literal notranslate"><span class="pre">#Rule</span> <span class="pre">N</span></code> marker and
+before the trailing <code class="docutils literal notranslate"><span class="pre">[KIND]</span></code> suffix, for example
+<code class="docutils literal notranslate"><span class="pre">KEEP(*(.text)),</span> <span class="pre">#Rule</span> <span class="pre">3,</span> <span class="pre">linker.cmd,</span> <span class="pre">[KEEP]</span></code>.</p></li>
+<li><p><strong>Matched Input Sections</strong> (<code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Section</span></code>, <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">File</span></code>, <code class="docutils literal notranslate"><span class="pre">Size</span> <span class="pre">(&lt;unit&gt;)</span></code>):
+input sections placed by the selected rule.</p></li>
+<li><p><strong>Symbols</strong> (<code class="docutils literal notranslate"><span class="pre">Symbol</span></code>, <code class="docutils literal notranslate"><span class="pre">Size</span> <span class="pre">(&lt;unit&gt;)</span></code>, <code class="docutils literal notranslate"><span class="pre">Value</span></code>, <code class="docutils literal notranslate"><span class="pre">Type</span></code>, <code class="docutils literal notranslate"><span class="pre">Binding</span></code>): resolved
+symbols belonging to the selected input section.</p></li>
+</ul>
+<p>Selecting a row in one table filters the table to its right; selecting a
+rule clears and repopulates the matched input sections, and selecting an
+input section clears and repopulates its symbols.</p>
+<p>Toolbar:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Filter</span> <span class="pre">Rules</span></code>: case-sensitive wildcard filter on the <code class="docutils literal notranslate"><span class="pre">Rule</span></code> column text;
+non-matching rows are hidden until the filter is cleared or reset.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code> opens the shared notes dock.</p></li>
+</ul>
+</section>
+<section id="symbols-view">
+<h2>Symbols View<a class="headerlink" href="#symbols-view" title="Link to this heading">¶</a></h2>
+<p>Symbols lists resolved symbols from map input or ELF symbols from ELF input.
+For map input, symbols belonging to garbage-collected or discarded input
+sections, and common symbols explicitly marked garbage-collected, are excluded.
+If no named map symbol rows remain, the Symbols view falls back to available
+ELF symbols. This includes maps whose named symbols were all excluded as
+garbage-collected or discarded. ELF symbols are shown normally, without
+applying map-record discard flags to ELF indexes, because the linked ELF
+already reflects the linker’s GC/discard decisions. ELF rows are not merged
+into a nonempty map-symbol table. The HTML dashboard uses the same behavior;
+Input Analysis and rule drilldowns continue to use filtered map records.</p>
+<p>Columns:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Symbol</span></code>, <code class="docutils literal notranslate"><span class="pre">Size</span> <span class="pre">(&lt;unit&gt;)</span></code>, <code class="docutils literal notranslate"><span class="pre">Value</span></code>, <code class="docutils literal notranslate"><span class="pre">Type</span></code>, <code class="docutils literal notranslate"><span class="pre">Binding</span></code>, <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Section</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Section</span></code>, <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">File</span></code>, <code class="docutils literal notranslate"><span class="pre">Archive</span></code>.</p></li>
+</ul>
+<p>Behavior:</p>
+<ul class="simple">
+<li><p>sorted by <code class="docutils literal notranslate"><span class="pre">Size</span></code> descending by default;</p></li>
+<li><p>row-based selection;</p></li>
+<li><p>supports filtering from Output Sections drilldown;</p></li>
+<li><p>supports filtering from Input Sections drilldown, and the Symbols window title
+includes the selected input section name.</p></li>
+</ul>
+<p>Toolbar navigation:</p>
+<ul class="simple">
+<li><p>all launch modes: <code class="docutils literal notranslate"><span class="pre">Home</span></code>, <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Sections</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Analysis</span></code>, <code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code>.</p></li>
+</ul>
+</section>
+<section id="input-sections-view">
+<h2>Input Sections View<a class="headerlink" href="#input-sections-view" title="Link to this heading">¶</a></h2>
+<p>Input Sections (<code class="docutils literal notranslate"><span class="pre">InputSectionWindow</span></code>) is available from all main toolbars.
+Garbage-collected and discarded input sections are excluded from this view,
+Input Analysis, and rule drilldowns in both DMFX and the HTML dashboard. Rule
+match counts include only retained sections. Raw map records and their IDs remain
+unchanged for inspection through the data API and query tool.
+For archive input, it lists archive-derived input sections with origin mapping
+columns. Relocatable ELF files and relocatable archive members list all their
+sections here and have no Output Section association.</p>
+<p>Columns:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Section</span></code>, <code class="docutils literal notranslate"><span class="pre">Size</span> <span class="pre">(&lt;unit&gt;)</span></code>, <code class="docutils literal notranslate"><span class="pre">VMA</span></code>, <code class="docutils literal notranslate"><span class="pre">LMA</span></code>, <code class="docutils literal notranslate"><span class="pre">Type</span></code>, <code class="docutils literal notranslate"><span class="pre">Flags</span></code>, <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Section</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Origin</span> <span class="pre">Input</span> <span class="pre">Object</span> <span class="pre">File</span></code>, <code class="docutils literal notranslate"><span class="pre">Origin</span> <span class="pre">Archive</span> <span class="pre">File</span></code>.</p></li>
+</ul>
+<p>Behavior:</p>
+<ul class="simple">
+<li><p>sorted by <code class="docutils literal notranslate"><span class="pre">Size</span></code> descending by default;</p></li>
+<li><p>row click opens Symbols filtered to the selected input section;</p></li>
+<li><p>Symbols title is updated with the selected input section name.</p></li>
+</ul>
+<p>Toolbar navigation:</p>
+<ul class="simple">
+<li><p>all launch modes: <code class="docutils literal notranslate"><span class="pre">Home</span></code>, <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Symbols</span></code>, <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Analysis</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code>.</p></li>
+</ul>
+</section>
+<section id="segments-view">
+<h2>Segments View<a class="headerlink" href="#segments-view" title="Link to this heading">¶</a></h2>
+<p>Segments lists segment records and supports drilldown into Output Sections.</p>
+<p>Columns:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Segment</span></code>, <code class="docutils literal notranslate"><span class="pre">Type</span></code>, <code class="docutils literal notranslate"><span class="pre">Permissions</span></code>, <code class="docutils literal notranslate"><span class="pre">VMA</span></code>, <code class="docutils literal notranslate"><span class="pre">LMA</span></code>, <code class="docutils literal notranslate"><span class="pre">Offset</span></code>,
+<code class="docutils literal notranslate"><span class="pre">File</span> <span class="pre">Size</span> <span class="pre">(&lt;unit&gt;)</span></code>, <code class="docutils literal notranslate"><span class="pre">Memory</span> <span class="pre">Size</span> <span class="pre">(&lt;unit&gt;)</span></code>, <code class="docutils literal notranslate"><span class="pre">Alignment</span></code>, <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code>.</p></li>
+</ul>
+<p>Behavior:</p>
+<ul class="simple">
+<li><p>sorted by <code class="docutils literal notranslate"><span class="pre">Memory</span> <span class="pre">Size</span></code> descending by default;</p></li>
+<li><p>selecting/clicking a segment can open Output Sections filtered to the
+segment’s member output sections.</p></li>
+<li><p>toolbar provides <code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code>.</p></li>
+</ul>
+<p>Segment names come from the ELD linker plugin’s segment metadata. A blank
+<code class="docutils literal notranslate"><span class="pre">Segment</span></code> value is valid when the linker did not assign a name to that ELF
+program header; DMFX keeps the name blank rather than deriving one from the
+segment type. The <code class="docutils literal notranslate"><span class="pre">Type</span></code>, <code class="docutils literal notranslate"><span class="pre">Permissions</span></code>, VMA/LMA, offset, and size columns
+remain available for those records.</p>
+</section>
+<section id="input-analysis-view">
+<h2>Input Analysis View<a class="headerlink" href="#input-analysis-view" title="Link to this heading">¶</a></h2>
+<p>Input Analysis opens with <code class="docutils literal notranslate"><span class="pre">--input-analysis</span></code> and requires input-table,
+input-section, or resolved-symbol records.</p>
+<p>Structure:</p>
+<ul class="simple">
+<li><p>input tabs (<code class="docutils literal notranslate"><span class="pre">All</span> <span class="pre">Inputs</span></code>, <code class="docutils literal notranslate"><span class="pre">Archive</span> <span class="pre">Inputs</span></code>, <code class="docutils literal notranslate"><span class="pre">Object</span> <span class="pre">File</span> <span class="pre">Inputs</span></code>);</p></li>
+<li><p>section summary pie chart;</p></li>
+<li><p>detail tabs (<code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Symbols</span></code>).</p></li>
+</ul>
+<p>For input-only relocatable data, the <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code> detail tab is empty;
+section data is available from <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Sections</span></code> instead.</p>
+<p>Filter and refresh:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Filter</span> <span class="pre">Input</span> <span class="pre">Analysis</span></code> is case-insensitive;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Reset</span></code> clears the current filter;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Update</span> <span class="pre">View</span></code> recomputes detail tables for selected inputs.</p></li>
+</ul>
+<p>Toolbar navigation:</p>
+<ul class="simple">
+<li><p>all launch modes: <code class="docutils literal notranslate"><span class="pre">Home</span></code>, <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Sections</span></code>, <code class="docutils literal notranslate"><span class="pre">Symbols</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code>.</p></li>
+</ul>
+</section>
+<section id="search-view">
+<h2>Search View<a class="headerlink" href="#search-view" title="Link to this heading">¶</a></h2>
+<p>Search is launched from Summary toolbar search controls and opens <code class="docutils literal notranslate"><span class="pre">SearchWindow</span></code>.</p>
+<p>Layout:</p>
+<ul class="simple">
+<li><p>four tables in a 2x2 grid:</p>
+<ul>
+<li><p>Symbols</p></li>
+<li><p>Input Sections</p></li>
+<li><p>Output Sections</p></li>
+<li><p>Segments</p></li>
+</ul>
+</li>
+</ul>
+<p>For input-only relocatable data, matching sections appear in <code class="docutils literal notranslate"><span class="pre">Input</span> <span class="pre">Sections</span></code>;
+the <code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Sections</span></code> search table has no rows.</p>
+<p>Pattern matching:</p>
+<ul class="simple">
+<li><p>substring mode: case-insensitive;</p></li>
+<li><p>regex mode: case-sensitive.</p></li>
+<li><p>toolbar provides <code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code>.</p></li>
+</ul>
+</section>
+<section id="diff-view">
+<h2>Diff View<a class="headerlink" href="#diff-view" title="Link to this heading">¶</a></h2>
+<p>Diff mode (<code class="docutils literal notranslate"><span class="pre">--diff</span></code>) compares two binary maps and optionally enriches each side
+with its corresponding ELF.</p>
+<p>Tabs:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Build</span> <span class="pre">Size</span> <span class="pre">Diff</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Segments</span> <span class="pre">Diff</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Output</span> <span class="pre">Section</span> <span class="pre">Diff</span></code>, initially sorted by Old Size largest first, with all
+added, removed, and modified symbols for the selected section. Click Old Size, New
+Size, or Delta headers to toggle numeric ascending/descending order. Delta
+sorts by signed byte changes, and section-symbol drilldowns follow the selected
+section after sorting.</p></li>
+</ul>
+<p>Highlighting:</p>
+<ul class="simple">
+<li><p>green for additions/growth;</p></li>
+<li><p>red for removals/reductions;</p></li>
+<li><p>yellow for changed string fields;</p></li>
+<li><p>gray for unchanged values.</p></li>
+<li><p>toolbar provides <code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code>.</p></li>
+</ul>
+</section>
+<section id="elf-diff-view">
+<h2>ELF Diff View<a class="headerlink" href="#elf-diff-view" title="Link to this heading">¶</a></h2>
+<p>ELF diff mode (<code class="docutils literal notranslate"><span class="pre">--elf-diff</span></code>) compares ELF-only records and shows:</p>
+<ul class="simple">
+<li><p>output-section field deltas;</p></li>
+<li><p>program-header field deltas;</p></li>
+<li><p>symbol field deltas.</p></li>
+</ul>
+<p>Each table uses <code class="docutils literal notranslate"><span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Field</span></code>, <code class="docutils literal notranslate"><span class="pre">Old</span> <span class="pre">ELF</span></code>, and <code class="docutils literal notranslate"><span class="pre">New</span> <span class="pre">ELF</span></code> columns and
+highlights changed values.
+Type and Flags show decoded names without numeric values. Raw
+values still determine changes; numeric-only values remain when no name is
+available. Binding retains its existing display format.</p>
+<ul class="simple">
+<li><p>toolbar provides <code class="docutils literal notranslate"><span class="pre">ScratchPad</span></code>.</p></li>
+</ul>
+</section>
+<section id="shared-behavior">
+<h2>Shared Behavior<a class="headerlink" href="#shared-behavior" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>ScratchPad is a synchronized dock shared across all open views. Opening it in
+any view opens it everywhere, and closing it in one view closes it everywhere.</p></li>
+<li><p>notes are synchronized live across windows and can be saved as markdown
+(<code class="docutils literal notranslate"><span class="pre">.md</span></code>) via the dock’s <code class="docutils literal notranslate"><span class="pre">Save</span> <span class="pre">Markdown</span></code> action.</p></li>
+<li><p>tables are read-only by default;</p></li>
+<li><p>size/address columns use numeric-aware items for correct sorting;</p></li>
+<li><p>windows use build-aware titles from <code class="docutils literal notranslate"><span class="pre">MapData::getBuildString(...)</span></code>;</p></li>
+<li><p>default GUI startup maximizes the active window.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

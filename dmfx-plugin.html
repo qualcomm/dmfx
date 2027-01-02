@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>DMFX Plugin &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Output Section View" href="output-section-view.html" />
+    <link rel="prev" title="Bitsery and ELF Data Inputs" href="data-inputs.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">DMFX Plugin</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#when-to-use-it">When To Use It</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#build-requirements">Build Requirements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#plugin-configuration">Plugin Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#end-to-end-generation-flow">End-to-End Generation Flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#output-naming-rules">Output Naming Rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#verify-output-quickly">Verify Output Quickly</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#what-gets-recorded">What Gets Recorded</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#memory-regions">Memory Regions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#common-problems">Common Problems</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="data-inputs.html" title="previous chapter">Bitsery and ELF Data Inputs</a></li>
+      <li>Next: <a href="output-section-view.html" title="next chapter">Output Section View</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="dmfx-plugin">
+<h1>DMFX Plugin<a class="headerlink" href="#dmfx-plugin" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">DMFXPlugin</span></code> is an <code class="docutils literal notranslate"><span class="pre">ld.eld</span></code> linker plugin that records linker layout metadata
+and writes a Bitsery-serialized DMFX binary map (<code class="docutils literal notranslate"><span class="pre">.map.bin</span></code>).</p>
+<p>The generated <code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> file is consumed by:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">dmfx</span></code> (GUI)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dmfx-query</span></code> (CLI)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> / <code class="docutils literal notranslate"><span class="pre">dmfx.py</span></code> (Python)</p></li>
+</ul>
+<section id="when-to-use-it">
+<h2>When To Use It<a class="headerlink" href="#when-to-use-it" title="Link to this heading">¶</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">DMFXPlugin</span></code> when you need linker-accurate relationships between output
+sections, input sections, fragments, symbols, and segments. These relationships
+are richer than ELF-only data.</p>
+</section>
+<section id="build-requirements">
+<h2>Build Requirements<a class="headerlink" href="#build-requirements" title="Link to this heading">¶</a></h2>
+<p>Pass a valid toolchain root to CMake:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">TOOLCHAIN_PATH=/path/to/toolchain</span></code></p></li>
+</ul>
+<p>Required toolchain contents:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">include/ELD/PluginAPI</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">lib</span></code> (linker/plugin runtime libraries)</p></li>
+<li><p>runtime tools used by your build (<code class="docutils literal notranslate"><span class="pre">hexagon-clang</span></code>, <code class="docutils literal notranslate"><span class="pre">ld.eld</span></code>)</p></li>
+</ul>
+<p>Example configure + build:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S /path/to/DMFX -B /path/to/build -G Ninja \</span>
+<span class="go">  -DTOOLCHAIN_PATH=/path/to/toolchain \</span>
+<span class="go">  -DDMFX_APP_ENABLE_SPHINX_DOCS=ON</span>
+
+<span class="go">ninja -C /path/to/build DMFXPlugin dmfx dmfx-query</span>
+</pre></div>
+</div>
+</section>
+<section id="plugin-configuration">
+<h2>Plugin Configuration<a class="headerlink" href="#plugin-configuration" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">ld.eld</span></code> loads the plugin from a YAML config file:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">GlobalPlugins</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">Type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LinkerPlugin</span>
+<span class="w">    </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMFXPlugin</span>
+<span class="w">    </span><span class="nt">Library</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMFXPlugin</span>
+</pre></div>
+</div>
+<p>At link time:</p>
+<ul class="simple">
+<li><p>add <code class="docutils literal notranslate"><span class="pre">-L</span></code> for the directory containing <code class="docutils literal notranslate"><span class="pre">libDMFXPlugin.so</span></code>;</p></li>
+<li><p>pass <code class="docutils literal notranslate"><span class="pre">--plugin-config</span> <span class="pre">/path/to/dmfx.config</span></code>.</p></li>
+</ul>
+</section>
+<section id="end-to-end-generation-flow">
+<h2>End-to-End Generation Flow<a class="headerlink" href="#end-to-end-generation-flow" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>Compile objects.</p></li>
+<li><p>Link with plugin enabled.</p></li>
+<li><p>Enable DMFX recording with <code class="docutils literal notranslate"><span class="pre">--dmfx</span></code>.</p></li>
+<li><p>Request text map with <code class="docutils literal notranslate"><span class="pre">-Map</span></code>.</p></li>
+<li><p>Confirm <code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> exists.</p></li>
+<li><p>Validate with CLI/Python/GUI.</p></li>
+</ol>
+<p>Example:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">export BUILD=/path/to/build</span>
+<span class="go">export PLUGIN_DIR=${BUILD}/dmfx_plugin</span>
+<span class="go">export DMFX_CONFIG=/path/to/DMFX/test/Plugin/Inputs/dmfx.config</span>
+
+<span class="go">hexagon-clang -c main.c -o app.o</span>
+<span class="go">ld.eld app.o -L${PLUGIN_DIR} \</span>
+<span class="go">  --plugin-config ${DMFX_CONFIG} \</span>
+<span class="go">  --dmfx -Map app.map.txt -o app.elf</span>
+
+<span class="go">test -f app.map.bin</span>
+</pre></div>
+</div>
+</section>
+<section id="output-naming-rules">
+<h2>Output Naming Rules<a class="headerlink" href="#output-naming-rules" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">app.elf</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">app.map.bin</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-o</span> <span class="pre">app.out</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">app.out.map.bin</span></code></p></li>
+</ul>
+<p>The plugin derives output map name from link output path.</p>
+</section>
+<section id="verify-output-quickly">
+<h2>Verify Output Quickly<a class="headerlink" href="#verify-output-quickly" title="Link to this heading">¶</a></h2>
+<p>CLI summary:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --map-file app.map.bin --summary-only</span>
+</pre></div>
+</div>
+<p>Python header read:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">PYTHONPATH=/path/to/build/dmfx_plugin \</span>
+<span class="go">  python3 -c "import DMFXPy; print(DMFXPy.load_map_header('app.map.bin'))"</span>
+</pre></div>
+</div>
+<p>GUI load:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --map-file app.map.bin --elf app.elf</span>
+</pre></div>
+</div>
+</section>
+<section id="what-gets-recorded">
+<h2>What Gets Recorded<a class="headerlink" href="#what-gets-recorded" title="Link to this heading">¶</a></h2>
+<p>When enabled, the plugin records:</p>
+<ul class="simple">
+<li><p>map header + string table;</p></li>
+<li><p>output sections + output-section padding;</p></li>
+<li><p>segments;</p></li>
+<li><p>input tables, input sections, and fragments;</p></li>
+<li><p>resolved symbols, common symbols, and trampolines;</p></li>
+<li><p>ELF type/flag lookup tables used by UI formatting.</p></li>
+</ul>
+<p>These records allow cross-view drilldown from section-level summaries to
+input-origin and symbol-level details.</p>
+<section id="segment-names-and-mappings">
+<h3>Segment Names and Mappings<a class="headerlink" href="#segment-names-and-mappings" title="Link to this heading">¶</a></h3>
+<p>Segment names are recorded from the ELD plugin API’s
+<code class="docutils literal notranslate"><span class="pre">eld::plugin::Segment::getName()</span></code> result. For a linker script with named
+<code class="docutils literal notranslate"><span class="pre">PHDRS</span></code> entries, the <code class="docutils literal notranslate"><span class="pre">Segment</span></code> column shows those names. ELF program headers
+without a linker-defined name have an empty segment name; DMFX does not invent
+a name from the segment type. Use the <code class="docutils literal notranslate"><span class="pre">Type</span></code>, <code class="docutils literal notranslate"><span class="pre">Permissions</span></code>, and address
+columns to identify unnamed segments.</p>
+<p>Output-section membership is recorded through the reciprocal ELD segment API:
+<code class="docutils literal notranslate"><span class="pre">eld::plugin::Segment::getOutputSections(...)</span></code>. The binary map stores both the
+segment-to-output-section list and the matching output-section
+<code class="docutils literal notranslate"><span class="pre">segment_id</span></code> list, which enables the Segments view and segment drilldown.</p>
+<p>When ELD does not provide an output-section address directly, the plugin uses
+the associated segment’s address and offset to complete the recorded section
+address. This preserves the address data needed by section, input-section, and
+segment views without changing the source linker metadata.</p>
+</section>
+<section id="validate-a-generated-map">
+<h3>Validate a Generated Map<a class="headerlink" href="#validate-a-generated-map" title="Link to this heading">¶</a></h3>
+<p>Start with a structural summary:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx-query --map-file app.map.bin --summary-only</span>
+</pre></div>
+</div>
+<p>For deeper validation in this repository, use the integrity utility with the
+map alone or with the linked ELF:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">PYTHONPATH=/path/to/build/dmfx_plugin \</span>
+<span class="go">  python3 test/Utils/check_dmfx_map_integrity.py --map-file app.map.bin</span>
+
+<span class="go">PYTHONPATH=/path/to/build/dmfx_plugin \</span>
+<span class="go">  python3 test/Utils/check_dmfx_map_integrity.py \</span>
+<span class="go">    --map-file app.map.bin --elf app.elf</span>
+</pre></div>
+</div>
+<p>The loader bounds strings and containers during Bitsery deserialization and
+rejects invalid record references, including bad string, segment,
+output-section, input-section, symbol, padding, and trampoline IDs.</p>
+</section>
+</section>
+<section id="memory-regions">
+<h2>Memory Regions<a class="headerlink" href="#memory-regions" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">MapFile.memoryRegions</span></code> records every evaluated linker-script <code class="docutils literal notranslate"><span class="pre">MEMORY</span></code> region
+in declaration order, including unused and zero-length regions. Each record
+contains <code class="docutils literal notranslate"><span class="pre">memory_region_name_id</span></code>, 64-bit <code class="docutils literal notranslate"><span class="pre">origin</span></code> and <code class="docutils literal notranslate"><span class="pre">length</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">attributes_id</span></code>. Name and attribute IDs index <code class="docutils literal notranslate"><span class="pre">MapFile.strings</span></code>. The attribute
+string preserves the linker-script spelling and parentheses, including
+inverted attributes such as <code class="docutils literal notranslate"><span class="pre">(!rx)</span></code>; regions without attributes reference the
+empty string.</p>
+<p>Plugin-generated maps reserve region index zero as an empty sentinel.
+<code class="docutils literal notranslate"><span class="pre">OutputSection.memory_region_vma_id</span></code> and <code class="docutils literal notranslate"><span class="pre">memory_region_lma_id</span></code> index this
+table; zero means no assigned region. <code class="docutils literal notranslate"><span class="pre">has_region</span></code> and <code class="docutils literal notranslate"><span class="pre">has_lma_region</span></code>
+indicate nonzero VMA and LMA region IDs respectively. When ELD uses the VMA
+region for the LMA, both IDs are equal. An explicit <code class="docutils literal notranslate"><span class="pre">AT(address)</span></code> without an
+LMA region leaves the LMA region ID zero. <code class="docutils literal notranslate"><span class="pre">REGION_ALIAS</span></code> references resolve
+to the original region rather than creating duplicate records.</p>
+<p>The application’s <code class="docutils literal notranslate"><span class="pre">MapData</span></code> loader also filters duplicate region records in
+existing binary maps. Records with identical names, origins, lengths, and
+attributes share the first record’s ID, even when their string-table IDs
+differ. Output-section VMA and LMA region IDs are remapped accordingly, and
+the index-zero sentinel is preserved. Distinct regions with overlapping
+addresses remain separate. Application views, <code class="docutils literal notranslate"><span class="pre">dmfx-query</span></code>, and the HTML
+dashboard use this same normalized data; the source map file is not modified.</p>
+<p>The plugin requires ELD’s <code class="docutils literal notranslate"><span class="pre">LinkerWrapper::getMemoryRegions()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">OutputSection::getVMAMemoryRegion()</span></code> / <code class="docutils literal notranslate"><span class="pre">getLMAMemoryRegion()</span></code> APIs, plus the
+<code class="docutils literal notranslate"><span class="pre">MemoryRegion</span></code> name, origin, length, and attribute accessors. Build against
+matching ELD headers and runtime libraries that provide these APIs.</p>
+<p>The binary schema now appends a memory-region table after the ELF type tables.
+Rebuild the plugin and consumers together and regenerate existing binary maps
+to use the updated schema.</p>
+</section>
+<section id="common-problems">
+<h2>Common Problems<a class="headerlink" href="#common-problems" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">.map.bin</span></code> missing:</p>
+<ul>
+<li><p>ensure both <code class="docutils literal notranslate"><span class="pre">--dmfx</span></code> and <code class="docutils literal notranslate"><span class="pre">-Map</span></code> are present.</p></li>
+</ul>
+</li>
+<li><p>plugin not loaded:</p>
+<ul>
+<li><p>verify <code class="docutils literal notranslate"><span class="pre">-L</span></code> points to <code class="docutils literal notranslate"><span class="pre">libDMFXPlugin.so</span></code> directory.</p></li>
+<li><p>verify YAML <code class="docutils literal notranslate"><span class="pre">Library:</span> <span class="pre">DMFXPlugin</span></code> name.</p></li>
+</ul>
+</li>
+<li><p>runtime linker/library errors:</p>
+<ul>
+<li><p>verify toolchain runtime libraries are on <code class="docutils literal notranslate"><span class="pre">LD_LIBRARY_PATH</span></code> when needed.</p></li>
+</ul>
+</li>
+<li><p>map loads but has fewer records than expected:</p>
+<ul>
+<li><p>confirm link mode and objects are the intended build artifacts.</p></li>
+</ul>
+</li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

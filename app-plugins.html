@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>DMFX App Plugins &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Bitsery and ELF Data Inputs" href="data-inputs.html" />
+    <link rel="prev" title="Offline HTML Dashboard" href="dashboard.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Building and Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">DMFX App Plugins</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#runtime-integration">Runtime Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#api-surface">API Surface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#minimal-plugin-example">Minimal Plugin Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#building-plugins">Building Plugins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#running-and-testing-plugins">Running and Testing Plugins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="dashboard.html" title="previous chapter">Offline HTML Dashboard</a></li>
+      <li>Next: <a href="data-inputs.html" title="next chapter">Bitsery and ELF Data Inputs</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="dmfx-app-plugins">
+<h1>DMFX App Plugins<a class="headerlink" href="#dmfx-app-plugins" title="Link to this heading">¶</a></h1>
+<p>DMFX App Plugins extend the GUI Summary mode with custom Qt views.
+Summary is the default view when no specific view flag is passed. Plugins are
+shared libraries loaded at runtime with <code class="docutils literal notranslate"><span class="pre">--plugin-path</span></code> and built
+against the app-plugin API in <code class="docutils literal notranslate"><span class="pre">dmfx_app/include/dm/Plugin</span></code>.</p>
+<p>This is separate from the linker <code class="docutils literal notranslate"><span class="pre">DMFXPlugin</span></code> (<code class="docutils literal notranslate"><span class="pre">ld.eld</span></code> plugin). The app
+plugin API is for GUI extensions.</p>
+<section id="runtime-integration">
+<h2>Runtime Integration<a class="headerlink" href="#runtime-integration" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>App plugin loading supports Summary mode and direct plugin launch mode.</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">--plugin-path</span> <span class="pre">&lt;path&gt;</span></code> when launching the default Summary view, or pass
+<code class="docutils literal notranslate"><span class="pre">--summary</span> <span class="pre">--plugin-path</span> <span class="pre">&lt;path&gt;</span></code> explicitly.</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">--plugin-view</span> <span class="pre">--plugin-path</span> <span class="pre">&lt;path&gt;</span></code> to open the first loaded plugin
+window directly (without showing Summary first).</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">--plugin-inputs-dir</span> <span class="pre">&lt;path&gt;</span></code> to pass an input-data directory string to
+loaded app plugins (plugin-defined usage).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;path&gt;</span></code> can be:</p>
+<ul>
+<li><p>a single plugin library file; or</p></li>
+<li><p>a directory containing plugin libraries.</p></li>
+</ul>
+</li>
+<li><p>Supported library extensions:</p>
+<ul>
+<li><p>Linux: <code class="docutils literal notranslate"><span class="pre">.so</span></code></p></li>
+<li><p>Windows: <code class="docutils literal notranslate"><span class="pre">.dll</span></code></p></li>
+</ul>
+</li>
+</ul>
+<p>Example:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --map-file build/app.map.bin \</span>
+<span class="go">  --plugin-path /path/to/libmy-custom-table-plugin.so</span>
+</pre></div>
+</div>
+<p>Direct plugin-view launch:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --plugin-view \</span>
+<span class="go">  --plugin-path /path/to/libmy-custom-table-plugin.so</span>
+</pre></div>
+</div>
+<p>Direct launch with plugin input directory:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --plugin-view \</span>
+<span class="go">  --plugin-path /path/to/libmy-custom-table-plugin.so \</span>
+<span class="go">  --plugin-inputs-dir /path/to/table-inputs</span>
+</pre></div>
+</div>
+<p>Directory example:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --map-file build/app.map.bin \</span>
+<span class="go">  --plugin-path /path/to/plugins/</span>
+</pre></div>
+</div>
+<p>Loaded plugins are shown as toolbar actions in the Summary window. Clicking an
+action opens that plugin’s view in a separate window.</p>
+</section>
+<section id="api-surface">
+<h2>API Surface<a class="headerlink" href="#api-surface" title="Link to this heading">¶</a></h2>
+<p>Primary headers:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">dm/Plugin/DMFXAppPlugin.h</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dm/Plugin/DMFXAppPluginLoader.h</span></code></p></li>
+</ul>
+<section id="dmfxappplugin">
+<h3><code class="docutils literal notranslate"><span class="pre">DMFXAppPlugin</span></code><a class="headerlink" href="#dmfxappplugin" title="Link to this heading">¶</a></h3>
+<p>Implement a class derived from <code class="docutils literal notranslate"><span class="pre">DMFX::DMFXAppPlugin</span></code>.</p>
+<p>Key methods:</p>
+<ul class="simple">
+<li><p>constructor: <code class="docutils literal notranslate"><span class="pre">DMFXAppPlugin(&quot;&lt;default</span> <span class="pre">name&gt;&quot;)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">QString</span> <span class="pre">GetName()</span> <span class="pre">const</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">virtual</span> <span class="pre">QString</span> <span class="pre">GetTitle()</span> <span class="pre">const</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">virtual</span> <span class="pre">void</span> <span class="pre">Init(const</span> <span class="pre">QString</span> <span class="pre">&amp;options)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">virtual</span> <span class="pre">void</span> <span class="pre">Destroy()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">virtual</span> <span class="pre">QWidget</span> <span class="pre">*CreateView(const</span> <span class="pre">MapConfig</span> <span class="pre">*config,</span> <span class="pre">QWidget</span> <span class="pre">*parent)</span></code></p></li>
+</ul>
+<p>Lifecycle:</p>
+<ol class="arabic simple">
+<li><p>Loader creates plugin instance (<code class="docutils literal notranslate"><span class="pre">CreateDMFXAppPlugin</span></code> export).</p></li>
+<li><p>Loader calls <code class="docutils literal notranslate"><span class="pre">Init(options)</span></code>.</p></li>
+<li><p>User triggers plugin action; app calls <code class="docutils literal notranslate"><span class="pre">CreateView(...)</span></code>.</p></li>
+<li><p>On unload/app shutdown, loader calls <code class="docutils literal notranslate"><span class="pre">Destroy()</span></code> then destroys plugin
+instance (<code class="docutils literal notranslate"><span class="pre">DestroyDMFXAppPlugin</span></code> export) and unloads library.</p></li>
+</ol>
+</section>
+<section id="factory-exports">
+<h3>Factory Exports<a class="headerlink" href="#factory-exports" title="Link to this heading">¶</a></h3>
+<p>Use <code class="docutils literal notranslate"><span class="pre">DMFX_DECLARE_APP_PLUGIN(YourPluginClass)</span></code> in exactly one source file.
+This macro exports:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">CreateDMFXAppPlugin</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">DestroyDMFXAppPlugin</span></code></p></li>
+</ul>
+<p>If exports are missing, loading fails with
+<code class="docutils literal notranslate"><span class="pre">does</span> <span class="pre">not</span> <span class="pre">export</span> <span class="pre">DMFX</span> <span class="pre">app</span> <span class="pre">factory</span></code>.</p>
+</section>
+<section id="view-helper-apis">
+<h3>View Helper APIs<a class="headerlink" href="#view-helper-apis" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">DMFXAppPlugin</span></code> also exposes generic static helpers for manipulating any
+view – the <code class="docutils literal notranslate"><span class="pre">QWidget</span> <span class="pre">*</span></code> returned by <code class="docutils literal notranslate"><span class="pre">CreateView</span></code> (yours or another
+plugin’s) – regardless of how that view was built:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">QString</span> <span class="pre">GetViewTitle(const</span> <span class="pre">QWidget</span> <span class="pre">*view)</span></code> /
+<code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">void</span> <span class="pre">SetViewTitle(QWidget</span> <span class="pre">*view,</span> <span class="pre">const</span> <span class="pre">QString</span> <span class="pre">&amp;title)</span></code> –
+read/write the view’s window title. Works on any <code class="docutils literal notranslate"><span class="pre">QWidget</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">void</span> <span class="pre">ShowStatusMessage(QWidget</span> <span class="pre">*view,</span> <span class="pre">const</span> <span class="pre">QString</span> <span class="pre">&amp;message,</span> <span class="pre">StatusMessageSeverity</span> <span class="pre">severity</span> <span class="pre">=</span> <span class="pre">StatusMessageSeverity::Info)</span></code> /
+<code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">void</span> <span class="pre">ClearStatusMessage(QWidget</span> <span class="pre">*view)</span></code> – show/clear a message on
+the status bar of the view’s owning top-level window (resolved via
+<code class="docutils literal notranslate"><span class="pre">view-&gt;window()</span></code>). If that window has a <code class="docutils literal notranslate"><span class="pre">DMFXStatusBar</span></code> installed (for
+example via <code class="docutils literal notranslate"><span class="pre">DMFXStatusBar::enable()</span></code>, or by having been built with
+<code class="docutils literal notranslate"><span class="pre">CustomViewGenerator</span></code>), the message uses <code class="docutils literal notranslate"><span class="pre">DMFXStatusBar</span></code>’s
+severity-aware styling; otherwise it falls back to the window’s plain
+<code class="docutils literal notranslate"><span class="pre">QStatusBar::showMessage()</span></code>/<code class="docutils literal notranslate"><span class="pre">clearMessage()</span></code>. A no-op if the view has no
+owning <code class="docutils literal notranslate"><span class="pre">QMainWindow</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">int</span> <span class="pre">AddTableRow(QWidget</span> <span class="pre">*view,</span> <span class="pre">const</span> <span class="pre">QStringList</span> <span class="pre">&amp;values,</span> <span class="pre">const</span> <span class="pre">QString</span> <span class="pre">&amp;tableName</span> <span class="pre">=</span> <span class="pre">QString(),</span> <span class="pre">int</span> <span class="pre">row</span> <span class="pre">=</span> <span class="pre">-1)</span></code> –
+inserts a row into a <code class="docutils literal notranslate"><span class="pre">QTableWidget</span></code> found in <code class="docutils literal notranslate"><span class="pre">view</span></code>, filling columns from
+<code class="docutils literal notranslate"><span class="pre">values</span></code> (extra values beyond the table’s column count are ignored).
+<code class="docutils literal notranslate"><span class="pre">row</span> <span class="pre">&lt;</span> <span class="pre">0</span></code> or <code class="docutils literal notranslate"><span class="pre">row</span> <span class="pre">&gt;</span> <span class="pre">rowCount()</span></code> appends at the end. Returns the inserted
+row index, or <code class="docutils literal notranslate"><span class="pre">-1</span></code> if no matching table was found.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">bool</span> <span class="pre">RemoveTableRow(QWidget</span> <span class="pre">*view,</span> <span class="pre">int</span> <span class="pre">row,</span> <span class="pre">const</span> <span class="pre">QString</span> <span class="pre">&amp;tableName</span> <span class="pre">=</span> <span class="pre">QString())</span></code> –
+removes a row by index. Returns <code class="docutils literal notranslate"><span class="pre">false</span></code> if no matching table was found or
+<code class="docutils literal notranslate"><span class="pre">row</span></code> is out of range.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">bool</span> <span class="pre">SetTableCellText(QWidget</span> <span class="pre">*view,</span> <span class="pre">int</span> <span class="pre">row,</span> <span class="pre">int</span> <span class="pre">column,</span> <span class="pre">const</span> <span class="pre">QString</span> <span class="pre">&amp;text,</span> <span class="pre">const</span> <span class="pre">QString</span> <span class="pre">&amp;tableName</span> <span class="pre">=</span> <span class="pre">QString())</span></code> /
+<code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">QString</span> <span class="pre">GetTableCellText(QWidget</span> <span class="pre">*view,</span> <span class="pre">int</span> <span class="pre">row,</span> <span class="pre">int</span> <span class="pre">column,</span> <span class="pre">const</span> <span class="pre">QString</span> <span class="pre">&amp;tableName</span> <span class="pre">=</span> <span class="pre">QString())</span></code> –
+set/get the text of a specific cell. The getter returns an empty string
+on failure (no matching table, or out-of-range row/column).</p></li>
+</ul>
+<p>Table lookup rule (shared by all four table functions): an empty
+<code class="docutils literal notranslate"><span class="pre">tableName</span></code> selects the first <code class="docutils literal notranslate"><span class="pre">QTableWidget</span></code> found via
+<code class="docutils literal notranslate"><span class="pre">view-&gt;findChildren&lt;QTableWidget</span> <span class="pre">*&gt;()</span></code>; a non-empty <code class="docutils literal notranslate"><span class="pre">tableName</span></code> selects by
+<code class="docutils literal notranslate"><span class="pre">QObject::objectName()</span></code> via <code class="docutils literal notranslate"><span class="pre">view-&gt;findChild&lt;QTableWidget</span> <span class="pre">*&gt;(tableName)</span></code>.
+Give each <code class="docutils literal notranslate"><span class="pre">QTableWidget</span></code> in a multi-table view a distinct object name if
+callers need to target a specific one.</p>
+<p>Example:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">QWidget</span><span class="w"> </span><span class="o">*</span><span class="n">view</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plugin</span><span class="o">-&gt;</span><span class="n">CreateView</span><span class="p">(</span><span class="n">config</span><span class="p">,</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">);</span>
+<span class="n">DMFXAppPlugin</span><span class="o">::</span><span class="n">SetViewTitle</span><span class="p">(</span><span class="n">view</span><span class="p">,</span><span class="w"> </span><span class="s">"Allocations (refreshed)"</span><span class="p">);</span>
+<span class="n">DMFXAppPlugin</span><span class="o">::</span><span class="n">ShowStatusMessage</span><span class="p">(</span><span class="n">view</span><span class="p">,</span><span class="w"> </span><span class="s">"Loaded"</span><span class="p">,</span><span class="w"> </span><span class="n">StatusMessageSeverity</span><span class="o">::</span><span class="n">Info</span><span class="p">);</span>
+<span class="n">DMFXAppPlugin</span><span class="o">::</span><span class="n">AddTableRow</span><span class="p">(</span><span class="n">view</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s">"feature_c"</span><span class="p">,</span><span class="w"> </span><span class="s">"enabled"</span><span class="p">});</span>
+</pre></div>
+</div>
+<p>See <code class="docutils literal notranslate"><span class="pre">test/Utils/dmfx_app_plugin_api_probe.cpp</span></code> and
+<code class="docutils literal notranslate"><span class="pre">test/AppPlugin/MyApiTestPlugin/MyApiTestPlugin.cpp</span></code> for a complete
+exercise of these helpers, including against a real loaded plugin view.</p>
+</section>
+<section id="building-qt-views-in-createview">
+<h3>Building Qt views in <code class="docutils literal notranslate"><span class="pre">CreateView</span></code><a class="headerlink" href="#building-qt-views-in-createview" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">DMFXAppPlugin::CreateView</span></code> only receives a <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">MapConfig</span> <span class="pre">*</span></code> – DMFX
+itself has no dependency on any Qt-widget-building helper. Plugins are
+free to build their returned <code class="docutils literal notranslate"><span class="pre">QWidget</span> <span class="pre">*</span></code> however they like (plain Qt
+calls, their own helpers, or a third-party library).</p>
+<p>The DMFXPlugins repo (sibling of this one) provides <code class="docutils literal notranslate"><span class="pre">CustomViewGenerator</span></code>,
+a Qt-widget-building facade with helpers for common patterns (windows,
+layouts, tables, charts, area graphs, toolbars/menus, status-bar
+messaging). It is not part of DMFX’s own API surface; plugins that want it
+construct their own instance inside <code class="docutils literal notranslate"><span class="pre">CreateView</span></code> and link against the
+<code class="docutils literal notranslate"><span class="pre">CustomViewGenerator</span></code> target built by DMFXPlugins. See
+<code class="docutils literal notranslate"><span class="pre">DMFXPlugins/lib/include/dm/Plugin/CustomViewGenerator.h</span></code> for the complete
+API.</p>
+</section>
+</section>
+<section id="minimal-plugin-example">
+<h2>Minimal Plugin Example<a class="headerlink" href="#minimal-plugin-example" title="Link to this heading">¶</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;dm/Plugin/DMFXAppPlugin.h&gt;</span>
+
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;QTableWidget&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;QVBoxLayout&gt;</span>
+
+<span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">DMFX</span><span class="p">;</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MyPlugin</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">DMFXAppPlugin</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">  </span><span class="n">MyPlugin</span><span class="p">()</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">DMFXAppPlugin</span><span class="p">(</span><span class="s">"My Plugin"</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">  </span><span class="n">QString</span><span class="w"> </span><span class="n">GetTitle</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"My Plugin"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">  </span><span class="n">QWidget</span><span class="w"> </span><span class="o">*</span><span class="n">CreateView</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">MapConfig</span><span class="w"> </span><span class="o">*</span><span class="n">config</span><span class="p">,</span>
+<span class="w">                      </span><span class="n">QWidget</span><span class="w"> </span><span class="o">*</span><span class="n">parent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">)</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="n">window</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">QMainWindow</span><span class="p">(</span><span class="n">parent</span><span class="p">);</span>
+<span class="w">    </span><span class="n">window</span><span class="o">-&gt;</span><span class="n">setWindowTitle</span><span class="p">(</span><span class="n">GetTitle</span><span class="p">());</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="n">central</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">QWidget</span><span class="p">(</span><span class="n">window</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">QVBoxLayout</span><span class="p">(</span><span class="n">central</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="o">*</span><span class="n">table</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">QTableWidget</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">central</span><span class="p">);</span>
+<span class="w">    </span><span class="n">table</span><span class="o">-&gt;</span><span class="n">setHorizontalHeaderLabels</span><span class="p">({</span><span class="s">"Feature"</span><span class="p">,</span><span class="w"> </span><span class="s">"State"</span><span class="p">});</span>
+<span class="w">    </span><span class="n">table</span><span class="o">-&gt;</span><span class="n">setItem</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">QTableWidgetItem</span><span class="p">(</span><span class="s">"feature_a"</span><span class="p">));</span>
+<span class="w">    </span><span class="n">table</span><span class="o">-&gt;</span><span class="n">setItem</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">QTableWidgetItem</span><span class="p">(</span><span class="s">"enabled"</span><span class="p">));</span>
+<span class="w">    </span><span class="n">table</span><span class="o">-&gt;</span><span class="n">setItem</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">QTableWidgetItem</span><span class="p">(</span><span class="s">"feature_b"</span><span class="p">));</span>
+<span class="w">    </span><span class="n">table</span><span class="o">-&gt;</span><span class="n">setItem</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">QTableWidgetItem</span><span class="p">(</span><span class="s">"disabled"</span><span class="p">));</span>
+<span class="w">    </span><span class="n">layout</span><span class="o">-&gt;</span><span class="n">addWidget</span><span class="p">(</span><span class="n">table</span><span class="p">);</span>
+<span class="w">    </span><span class="n">window</span><span class="o">-&gt;</span><span class="n">setCentralWidget</span><span class="p">(</span><span class="n">central</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">window</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="n">DMFX_DECLARE_APP_PLUGIN</span><span class="p">(</span><span class="n">MyPlugin</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>See <code class="docutils literal notranslate"><span class="pre">DMFXPlugins/test/AppPlugin/MyCustomTablePlugin/MyCustomTablePlugin.cpp</span></code>
+for an equivalent example that uses <code class="docutils literal notranslate"><span class="pre">CustomViewGenerator</span></code> instead of plain
+Qt calls.</p>
+</section>
+<section id="building-plugins">
+<h2>Building Plugins<a class="headerlink" href="#building-plugins" title="Link to this heading">¶</a></h2>
+<section id="in-tree-example-dmfxplugins-repo">
+<h3>In-tree Example (DMFXPlugins repo)<a class="headerlink" href="#in-tree-example-dmfxplugins-repo" title="Link to this heading">¶</a></h3>
+<p>Reference plugin:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">DMFXPlugins/test/AppPlugin/MyCustomTablePlugin/MyCustomTablePlugin.cpp</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">DMFXPlugins/test/AppPlugin/MyCustomTablePlugin/CMakeLists.txt</span></code></p></li>
+</ul>
+<p>It links <code class="docutils literal notranslate"><span class="pre">CustomViewGenerator</span></code> and <code class="docutils literal notranslate"><span class="pre">DMFXCore</span></code> and writes
+<code class="docutils literal notranslate"><span class="pre">libmy-custom-table-plugin.so</span></code> to the DMFXPlugins build <code class="docutils literal notranslate"><span class="pre">test</span></code> directory
+for lit tests.</p>
+</section>
+<section id="out-of-tree-example">
+<h3>Out-of-tree Example<a class="headerlink" href="#out-of-tree-example" title="Link to this heading">¶</a></h3>
+<p>Link directly against the <code class="docutils literal notranslate"><span class="pre">DMFXW</span></code> package exported by DMFX App install for
+the plugin ABI, plus <code class="docutils literal notranslate"><span class="pre">CustomViewGenerator</span></code> from DMFXPlugins if you want its
+helpers:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.25</span><span class="p">)</span>
+<span class="nb">project</span><span class="p">(</span><span class="s">MyDMFXAppPlugin</span><span class="w"> </span><span class="s">LANGUAGES</span><span class="w"> </span><span class="s">CXX</span><span class="p">)</span>
+
+<span class="nb">find_package</span><span class="p">(</span><span class="s">DMFXW</span><span class="w"> </span><span class="s">REQUIRED</span><span class="w"> </span><span class="s">CONFIG</span><span class="p">)</span>
+<span class="nb">find_package</span><span class="p">(</span><span class="s">CustomViewGenerator</span><span class="w"> </span><span class="s">REQUIRED</span><span class="w"> </span><span class="s">CONFIG</span><span class="p">)</span>
+
+<span class="nb">add_library</span><span class="p">(</span><span class="s">my-dmfx-app-plugin</span><span class="w"> </span><span class="s">SHARED</span><span class="w"> </span><span class="s">MyPlugin.cpp</span><span class="p">)</span>
+<span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">my-dmfx-app-plugin</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">DMFX::DMFXW</span><span class="w"> </span><span class="s">DMFX::CustomViewGenerator</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>If your plugin uses app core helpers (for example <code class="docutils literal notranslate"><span class="pre">JSONData</span></code>), also add include
+paths and link libraries available in your build/deploy environment.</p>
+</section>
+</section>
+<section id="running-and-testing-plugins">
+<h2>Running and Testing Plugins<a class="headerlink" href="#running-and-testing-plugins" title="Link to this heading">¶</a></h2>
+<p>Quick runtime check:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">dmfx --map-file build/app.map.bin \</span>
+<span class="go">  --plugin-path /path/to/libmy-custom-table-plugin.so</span>
+</pre></div>
+</div>
+<p>Behavior to verify:</p>
+<ol class="arabic simple">
+<li><p>Summary window opens.</p></li>
+<li><p>Plugin title appears as a toolbar action.</p></li>
+<li><p>Clicking action opens your plugin window.</p></li>
+</ol>
+<p>Headless test pattern used in DMFXPlugins:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">QT_QPA_PLATFORM=offscreen \</span>
+<span class="go">  test/custom-view-generator-probe test/libmy-custom-table-plugin.so</span>
+</pre></div>
+</div>
+<p>See <code class="docutils literal notranslate"><span class="pre">DMFXPlugins/test/AppPlugin/MyCustomTablePlugin/MyCustomTablePlugin.test</span></code>.</p>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--plugin-path</span> <span class="pre">requires</span> <span class="pre">--summary</span> <span class="pre">or</span> <span class="pre">--plugin-view</span></code>:
+remove conflicting view flags such as <code class="docutils literal notranslate"><span class="pre">--input-analysis</span></code>, <code class="docutils literal notranslate"><span class="pre">--diff</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">--elf-diff</span></code>, or use <code class="docutils literal notranslate"><span class="pre">--plugin-view</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--plugin-view</span> <span class="pre">requires</span> <span class="pre">--plugin-path</span></code>:
+provide a plugin library file or plugin directory path.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--plugin-inputs-dir</span> <span class="pre">requires</span> <span class="pre">--plugin-path</span></code>:
+provide plugin path when passing plugin input data.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Plugin</span> <span class="pre">path</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">exist</span></code>:
+verify the file/directory path.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">unsupported</span> <span class="pre">extension</span></code>:
+use a platform-supported shared library extension.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">does</span> <span class="pre">not</span> <span class="pre">export</span> <span class="pre">DMFX</span> <span class="pre">app</span> <span class="pre">factory</span></code>:
+ensure <code class="docutils literal notranslate"><span class="pre">DMFX_DECLARE_APP_PLUGIN(...)</span></code> is present in one translation unit.</p></li>
+<li><p>plugin loads but shows no window:
+return a non-null <code class="docutils literal notranslate"><span class="pre">QWidget</span> <span class="pre">*</span></code> from <code class="docutils literal notranslate"><span class="pre">CreateView(...)</span></code>.</p></li>
+<li><p>plugin window opens but data is missing:
+verify plugin runtime inputs (for example JSON files) are reachable from the
+process working directory or loaded via absolute paths.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

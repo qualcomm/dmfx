@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Building and Testing &#8212; DMFX Documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=fb139a5c" />
+    <link rel="stylesheet" type="text/css" href="_static/dmfx-theme.css?v=359de273" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/dmfx-theme.js?v=b79ec4f1"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="DMFX App Views and Features" href="views-and-features.html" />
+    <link rel="prev" title="Getting Started" href="getting-started.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">DMFX Documentation</a></h1>
+
+
+
+<p class="blurb">DMFX App/CLI/Python documentation</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting Started</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Building and Testing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#requirements-and-dependencies">Requirements and Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#configure-googletest">Configure GoogleTest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#run-tests">Run Tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sanitizers">Sanitizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#coverage">Coverage</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="views-and-features.html">DMFX App Views and Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dashboard.html">Offline HTML Dashboard</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app-plugins.html">DMFX App Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data-inputs.html">Bitsery and ELF Data Inputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-plugin.html">DMFX Plugin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="output-section-view.html">Output Section View</a></li>
+<li class="toctree-l1"><a class="reference internal" href="text2binarymap.html">text2binarymap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dmfx-query.html">dmfx-query</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-tools.html">DMFXPy and dmfx.py</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mapdata-cxx-api.html">MapData C++ API</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="getting-started.html" title="previous chapter">Getting Started</a></li>
+      <li>Next: <a href="views-and-features.html" title="next chapter">DMFX App Views and Features</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="building-and-testing">
+<h1>Building and Testing<a class="headerlink" href="#building-and-testing" title="Link to this heading">¶</a></h1>
+<section id="requirements-and-dependencies">
+<h2>Requirements and Dependencies<a class="headerlink" href="#requirements-and-dependencies" title="Link to this heading">¶</a></h2>
+<p>A full repository build needs CMake 3.25+, Ninja, a C++17 compiler, LLVM
+development files and <code class="docutils literal notranslate"><span class="pre">FileCheck</span></code>, the compatible ELD toolchain, Qt 6 development
+packages (<code class="docutils literal notranslate"><span class="pre">Core</span></code>, <code class="docutils literal notranslate"><span class="pre">Widgets</span></code>, <code class="docutils literal notranslate"><span class="pre">Charts</span></code>, and <code class="docutils literal notranslate"><span class="pre">Core5Compat</span></code>), Bitsery headers, and
+Python 3.11+ development files with pybind11. See <a class="reference internal" href="getting-started.html"><span class="std std-doc">Getting Started</span></a>
+for the application and toolchain setup.</p>
+<p>The C++ assertion tests additionally use GoogleTest. CMake first looks for an
+installed package providing <code class="docutils literal notranslate"><span class="pre">GTest::gtest</span></code>. If none is found, it downloads
+GoogleTest 1.17.0 from GitHub and verifies the archive’s SHA-256 checksum.
+GoogleMock and GoogleTest installation are disabled for this bundled dependency.
+The Windows source build uses the shared CRT to match the project’s Qt build.</p>
+<p>GoogleTest is needed to configure and build the full repository because its
+test binaries are included in the build. It is not a Python package and is not
+a runtime dependency of the installed DMFX application. Do not add it to
+<code class="docutils literal notranslate"><span class="pre">dmfx_app/docs/requirements.txt</span></code>; that file contains only documentation build
+tools. The standalone documentation project needs neither GoogleTest nor a
+compiled application.</p>
+<p>LLVM <code class="docutils literal notranslate"><span class="pre">lit</span></code> is required to execute the full test suite. Browser tests also need
+Chrome or Chromium and access to the dashboard’s CDN libraries; otherwise the
+browser checks can be unavailable. Other test fixtures use the configured
+linker/compiler tools and the built <code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> extension.</p>
+</section>
+<section id="configure-googletest">
+<h2>Configure GoogleTest<a class="headerlink" href="#configure-googletest" title="Link to this heading">¶</a></h2>
+<p>With HTTPS access to GitHub, no separate GoogleTest installation is required:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S . -B build -G Ninja -DTOOLCHAIN_PATH=/path/to/eld-toolchain</span>
+<span class="go">cmake --build build</span>
+</pre></div>
+</div>
+<p>For an offline build, supply either an installed package or an extracted source
+tree. Add one of these options to the same configure command:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S . -B build -G Ninja -DTOOLCHAIN_PATH=/path/to/eld-toolchain \</span>
+<span class="go">  -DGTest_DIR=/path/to/lib/cmake/GTest</span>
+
+<span class="go">cmake -S . -B build -G Ninja -DTOOLCHAIN_PATH=/path/to/eld-toolchain \</span>
+<span class="go">  -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/path/to/googletest-1.17.0</span>
+</pre></div>
+</div>
+<p>The source path is the extracted repository root containing <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code>
+and the <code class="docutils literal notranslate"><span class="pre">googletest</span></code> subdirectory, not the <code class="docutils literal notranslate"><span class="pre">googletest/include</span></code> directory.
+The installed package must match the compiler, C++ standard library, and runtime
+used by the project; on Windows, prefer a static GoogleTest library with the
+same shared CRT as Qt. A source build naturally uses the project’s toolchain.
+If using a shared GoogleTest package on Windows, its DLL directory must be on
+<code class="docutils literal notranslate"><span class="pre">PATH</span></code> when running the test binaries.</p>
+</section>
+<section id="run-tests">
+<h2>Run Tests<a class="headerlink" href="#run-tests" title="Link to this heading">¶</a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake --build build --target check-dmfx</span>
+</pre></div>
+</div>
+<p>Lit generates map, ELF, archive, and plugin fixtures and runs the C++ GoogleTest
+binaries alongside the existing CLI, Python, and browser checks. The executable
+names, positional fixture arguments, and success messages remain compatible
+with the lit suite. <code class="docutils literal notranslate"><span class="pre">html-dashboard-data-probe</span></code> is a JSON reference exporter,
+not an assertion test, and intentionally retains its original entry point.</p>
+<p>Individual C++ cases can be listed or filtered:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">build/test/mapdata-api-probe --gtest_list_tests</span>
+<span class="go">build/test/mapdata-api-probe sample.map.bin --gtest_filter=MapDataAPI.SymbolFilters</span>
+<span class="go">build/test/maptableview-columns-probe --gtest_filter=MapTableViewColumns.HeaderSorting</span>
+<span class="go">build/test/maptableview-columns-probe --gtest_shuffle --gtest_repeat=2</span>
+</pre></div>
+</div>
+<p>Listing tests does not need a fixture. Executing a fixture-dependent test still
+needs its original map, ELF, archive, or plugin arguments. GoogleTest options
+are removed before the remaining arguments reach Qt or the application parser.
+Running binaries directly does not generate fixtures automatically; use lit to
+reproduce the complete integration workflow.</p>
+<p>GUI tests create one shared <code class="docutils literal notranslate"><span class="pre">QApplication</span></code>, defaulting to
+<code class="docutils literal notranslate"><span class="pre">QT_QPA_PLATFORM=offscreen</span></code> only when the environment has not selected a platform.
+The shared runner clears the default DMFX context after each test for isolation.
+Logger tests use <code class="docutils literal notranslate"><span class="pre">QCoreApplication</span></code>. The application shutdown test deliberately
+lets DMFX create and destroy its own Qt application so lifecycle checks remain
+meaningful. No display server is required for offscreen GUI tests.</p>
+<p><code class="docutils literal notranslate"><span class="pre">GoogleTestRuntime.test</span></code> checks discovery, filtering, repetition, shuffled GUI
+cases, and nonzero exit status when assertions fail.</p>
+</section>
+<section id="sanitizers">
+<h2>Sanitizers<a class="headerlink" href="#sanitizers" title="Link to this heading">¶</a></h2>
+<p>Use a separate build directory with Clang’s <code class="docutils literal notranslate"><span class="pre">-fsanitize=address,undefined</span></code>,
+<code class="docutils literal notranslate"><span class="pre">-fno-omit-frame-pointer</span></code>, and <code class="docutils literal notranslate"><span class="pre">-fno-sanitize-recover=all</span></code> compile flags, and
+matching sanitizer link flags. Keep the ELD plugin’s C++ standard library
+compatible with <code class="docutils literal notranslate"><span class="pre">libLW</span></code>; it can differ from the application’s LLVM libraries.</p>
+<p>When loading an instrumented <code class="docutils literal notranslate"><span class="pre">DMFXPy</span></code> into an uninstrumented Python, preload
+the matching Clang ASan runtime and set <code class="docutils literal notranslate"><span class="pre">PYTHONMALLOC=malloc</span></code>. Lit preserves
+this setting so Python’s small-object allocator does not obscure allocation
+tracking. Use pybind11 3.0.3 or newer, or a compatible 2.x release; pybind11
+3.0.0 through 3.0.2 leak binding objects at interpreter shutdown.</p>
+<p>Run tests with <code class="docutils literal notranslate"><span class="pre">ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:detect_odr_violation=1</span></code>
+and <code class="docutils literal notranslate"><span class="pre">UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1</span></code>. ODR level 1 retains
+checks for differently sized globals while allowing identical RTTI globals
+from static support libraries linked into both DMFX and its shared app-plugin
+library. Use <code class="docutils literal notranslate"><span class="pre">QT_QPA_PLATFORM=offscreen</span></code> for headless GUI checks; no leak
+suppressions are required for this configuration.</p>
+</section>
+<section id="coverage">
+<h2>Coverage<a class="headerlink" href="#coverage" title="Link to this heading">¶</a></h2>
+<p>The existing coverage targets still execute tests through lit:</p>
+<p>Python execution coverage additionally requires the <code class="docutils literal notranslate"><span class="pre">coverage</span></code> package for the
+Python interpreter used by the coverage runner. This is optional test tooling,
+not a GoogleTest or documentation requirement.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake --build build --target dmfx-coverage-report</span>
+<span class="go">cmake --build build --target dmfx-python-cov</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">dmfx-coverage-report</span></code> reports named API/field coverage, not executed line
+coverage. For Clang source-based coverage, configure a separate build with
+<code class="docutils literal notranslate"><span class="pre">-DDMFX_ENABLE_LLVM_COV=ON</span></code>, build it, and run:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake --build build-cov --target dmfx-llvm-cov</span>
+</pre></div>
+</div>
+<p>That target requires <code class="docutils literal notranslate"><span class="pre">llvm-profdata</span></code> and <code class="docutils literal notranslate"><span class="pre">llvm-cov</span></code>. Its existing exclusions
+omit test sources and downloaded <code class="docutils literal notranslate"><span class="pre">_deps</span></code> sources from application coverage.
+These coverage targets do not suppress test failures; fix or investigate a
+failing suite before treating a coverage run as successful.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>
